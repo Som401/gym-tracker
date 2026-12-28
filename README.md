@@ -2,7 +2,7 @@
 
 An iPhone and Android app to log workouts like a to-do list. Each set shows what you did last time, the app suggests the next weight, and the end of a workout tells you, exercise by exercise, whether you improved. It draws the progress of every lift, keeps a calendar with your streak, sums up each month, ranks your main lifts for your bodyweight, and exports everything to a file. Everything stays on the phone.
 
-Not built yet: the friends board.
+The friends part has its screens and its rules, but no server yet: it shows made-up friends, says so, and sends nothing.
 
 Built with React Native, Expo (SDK 58) and SQLite.
 
@@ -59,6 +59,8 @@ npx expo start
 | `src/data/workouts.ts`, `routines.ts` | Everything read from or written to the database |
 | `src/data/stats.ts` | Progress, streak and monthly recap, worked out from the workouts |
 | `src/data/body.ts` | The person's details and the strength ranks |
+| `src/data/board.ts` | The friends board: what may be shared, who is ahead, comparing two people |
+| `src/data/friends.ts` | The one place where a server gets connected. `friendsExample.ts` stands in for it |
 | `src/data/export.ts` | Spreadsheet, backup and bringing a backup back |
 | `src/data/schema.ts`, `migrate.ts` | The database, and how it changes between versions |
 | `src/data/library.ts`, `templates.ts` | The 657 exercises and the ready-made routines |

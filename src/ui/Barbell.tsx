@@ -4,8 +4,8 @@ import Svg, { Defs, Ellipse, G, LinearGradient, Path, Stop, Text as SvgText } fr
 import { plates } from '../data/logic.ts';
 import type { LoadKind } from '../data/types.ts';
 
-type Part = { a: number; b: number; ry: number; color: string; label?: string; plate?: boolean };
-const STEEL = '#B9BDC4';
+export type Part = { a: number; b: number; ry: number; color: string; label?: string; plate?: boolean };
+export const STEEL = '#B9BDC4';
 const RUBBER = '#4A4A51';
 const PLATE: Record<number, [color: string, radius: number, thickness: number]> = {
   25: ['#D8322B', 72, 26], 20: ['#2463EB', 72, 22], 15: ['#F2B50A', 66, 19], 10: ['#23A455', 58, 16], 5: ['#E9E9EC', 45, 12], 2.5: [RUBBER, 38, 10], 1.25: ['#7D818B', 31, 9],
@@ -38,11 +38,16 @@ const rightEnd = (list: Part[]) => Math.max(...list.filter((p) => p.plate || p.r
 
 export const Barbell = memo(function Barbell({ kind, weight, width, height }: { kind: LoadKind; weight: number; width: number | `${number}%`; height: number | `${number}%` }) {
   const list = parts(kind, weight);
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   /* A very heavy bar gets a wider view, so every plate stays on screen. */
   const view = Math.max(312, rightEnd(list) + 72);
+  return <Bar list={list} view={`-22 2 ${view} 156`} width={width} height={height} />;
+});
+
+/* Draws parts lying on their side, from left to right. */
+export function Bar({ list, view, width, height }: { list: Part[]; view: string; width: number | `${number}%`; height: number | `${number}%` }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
-    <Svg width={width} height={height} viewBox={`-22 2 ${view} 156`} preserveAspectRatio="xMinYMid meet">
+    <Svg width={width} height={height} viewBox={view} preserveAspectRatio="xMinYMid meet">
       <Defs>
         <LinearGradient id={`shade${uid}`} x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#000" stopOpacity={0.25} /><Stop offset="0.16" stopColor="#FFF" stopOpacity={0.5} />
@@ -70,4 +75,4 @@ export const Barbell = memo(function Barbell({ kind, weight, width, height }: { 
       })}
     </Svg>
   );
-});
+}

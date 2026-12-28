@@ -1,12 +1,13 @@
 /* What the finished workouts say: progress per lift, calendar, streak and monthly recap. */
 import { MONTHS, addDays, dayKey, fromKey, mondayOf, weekdayOf } from './dates.ts';
 import { many } from './logic.ts';
-import type { Db, LoadKind, Muscle } from './types.ts';
+import type { Db, LiftId, LoadKind, Muscle } from './types.ts';
 
 export type SessionExercise = {
   exerciseId: string; name: string; muscle: Muscle; kind: LoadKind; sets: number; top: number; reps: number; volume: number;
   /* estimated one-rep max of the best set */ strength: number;
-  /* heavier than in any workout before */ record: boolean;
+  /* heavier than in any workout before, and by how much */ record: boolean; gained: number;
+  /* 'bench', 'squat'... on the lifts that have a rank */ lift: LiftId | null;
 };
 export type Session = { id: string; name: string; day: string; startedAt: string; minutes: number; volume: number; records: number; exercises: SessionExercise[] };
 
@@ -14,7 +15,7 @@ type Row = SessionExercise & { workoutId: string; before: number | null };
 
 function read(db: Db): Session[] {
   const rows = db.getAllSync<Row>(
-    `SELECT t.*, e.name, e.primary_muscle AS muscle, e.load_kind AS kind,
+    `SELECT t.*, e.name, e.primary_muscle AS muscle, e.load_kind AS kind, e.strength_lift AS lift,
             max(t.top) OVER (PARTITION BY t.exerciseId ORDER BY t.started_at ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS before
      FROM (SELECT workout_id AS workoutId, exercise_id AS exerciseId, started_at, count(*) AS sets, max(weight_kg) AS top, max(reps) AS reps,
                   sum(volume_kg) AS volume, max(strength) AS strength, min(pos) AS n
@@ -24,7 +25,7 @@ function read(db: Db): Session[] {
   const by = new Map<string, SessionExercise[]>();
   for (const { workoutId, before, ...r } of rows) {
     const list = by.get(workoutId) ?? by.set(workoutId, []).get(workoutId)!;
-    list.push({ exerciseId: r.exerciseId, name: r.name, muscle: r.muscle, kind: r.kind, sets: r.sets, top: r.top, reps: r.reps, volume: r.volume, strength: r.strength, record: before !== null && r.top > before });
+    list.push({ exerciseId: r.exerciseId, name: r.name, muscle: r.muscle, kind: r.kind, sets: r.sets, top: r.top, reps: r.reps, volume: r.volume, strength: r.strength, lift: r.lift, record: before !== null && r.top > before, gained: before !== null ? Math.max(0, Math.round((r.top - before) * 100) / 100) : 0 });
   }
   const heads = db.getAllSync<{ id: string; name: string; day: string; startedAt: string; end: string }>(
     `SELECT w.id, w.name, w.day, w.started_at AS startedAt, max(s.done_at) AS end

@@ -3,7 +3,9 @@ import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RANKS, RANK_COLORS, type Level, age, closest, liftsFor, muscleSets, overall, person, rankOf, ranks, saveWeight } from '../../data/body.ts';
+import { shareSettings, sharedList } from '../../data/board.ts';
 import { MONTHS, fromKey } from '../../data/dates.ts';
+import { connected, useFriends } from '../../data/friends.ts';
 import { MUSCLE_NAMES, many } from '../../data/logic.ts';
 import { sessions } from '../../data/stats.ts';
 import { useQuery, useToday, write } from '../../data/store.ts';
@@ -28,6 +30,8 @@ export default function Profile() {
   const [week, setWeek] = useState(true);
   const [muscle, setMuscle] = useState<Muscle>('chest');
   const sets = useQuery((db) => muscleSets(db, list, today, week), [list, today, week]);
+  const { board } = useFriends(today);
+  const share = useQuery(shareSettings, []);
   const known = me.sex !== null && me.weight !== null;
   const all = overall(ranked);
   const near = closest(ranked);
@@ -126,6 +130,8 @@ export default function Profile() {
       <H2>Your workouts</H2>
       <View style={s.card}>
         <Go name="History" sub={first ? `${many(list.length, 'workout')} since ${first.getDate()} ${MONTHS[first.getMonth()]}` : 'No workouts yet'} onPress={() => router.navigate({ pathname: '/progress', params: { view: 'calendar' } })} />
+        <View style={{ height: 1, marginLeft: 18, backgroundColor: C.line }} />
+        <Go name="Sharing with friends" sub={!board ? 'Nothing is shared' : connected ? sharedList(share) : 'Example board, nothing is sent'} onPress={() => (board ? router.push('/sharing') : router.navigate('/friends'))} />
         <View style={{ height: 1, marginLeft: 18, backgroundColor: C.line }} />
         <Go name="Export and backup" sub="A file you can keep or send" onPress={() => router.push('/export')} />
       </View>

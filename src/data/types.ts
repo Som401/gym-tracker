@@ -3,6 +3,8 @@ export type Muscle =
   | 'gluteal' | 'hamstring' | 'quadriceps' | 'adductors' | 'abs' | 'calves';
 export type Equipment = 'Barbell' | 'Dumbbells' | 'Cable' | 'Machine' | 'Bodyweight' | 'Kettlebell' | 'EZ bar' | 'Bands' | 'Other';
 export type LoadKind = 'barbell' | 'ez_bar' | 'dumbbell' | 'stack' | 'bodyweight';
+/* The lifts that have a strength rank */
+export type LiftId = 'bench' | 'ohp' | 'close' | 'row' | 'curl' | 'dead' | 'rdl' | 'squat';
 export type SetType = 'normal' | 'warmup' | 'drop' | 'failure';
 
 type Param = string | number | null;

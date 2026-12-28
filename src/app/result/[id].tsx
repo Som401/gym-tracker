@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { fromKey, longDay } from '../../data/dates.ts';
+import { dayKey, fromKey, longDay } from '../../data/dates.ts';
+import { shareAgain } from '../../data/friends.ts';
 import { type Verdict, many, thousands } from '../../data/logic.ts';
 import { skipRest } from '../../data/rest.ts';
 import { useQuery, write } from '../../data/store.ts';
@@ -28,7 +29,7 @@ export default function Result() {
   const left = sets.length - done;
   const gap = r.before ? r.total - r.before.total : 0;
 
-  const save = () => { write((db) => finishWorkout(db, id)); skipRest(); router.back(); };
+  const save = () => { write((db) => finishWorkout(db, id)); skipRest(); shareAgain(dayKey(new Date())); router.back(); };
   const goOn = () => { write((db) => reopenWorkout(db, id)); router.back(); };
   const remove = () => {
     if (!sure) { setSure(true); return; }

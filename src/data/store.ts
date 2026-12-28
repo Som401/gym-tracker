@@ -19,7 +19,7 @@ export async function openDb() {
   db = opened;
 }
 
-function createStore<T>(value: T) {
+export function createStore<T>(value: T) {
   const listeners = new Set<() => void>();
   return {
     get: () => value,
@@ -35,6 +35,9 @@ const version = createStore(0);
 export function write<T>(change: (db: Db) => T): T {
   try { return change(db); } finally { version.set(version.get() + 1); }
 }
+
+/* Reads once, outside a screen. */
+export const readOnce = <T>(read: (db: Db) => T): T => read(db);
 
 /* Reads from the database, again after each change. */
 export function useQuery<T>(read: (db: Db) => T, deps: unknown[]): T {

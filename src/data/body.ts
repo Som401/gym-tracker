@@ -1,7 +1,7 @@
 /* The person, and how strong their lifts are for their bodyweight. */
 import { dayKey, fromKey, mondayOf } from './dates.ts';
 import type { Session } from './stats.ts';
-import type { Db, Muscle } from './types.ts';
+import type { Db, LiftId, Muscle } from './types.ts';
 
 export type Sex = 'male' | 'female';
 export type Person = { name: string; sex: Sex | null; birthDate: string | null; height: number | null; weight: number | null };
@@ -35,7 +35,6 @@ export const RANK_COLORS = ['#8A4FF0', '#3D9BFF', '#16C79A', '#FF6B4A', '#FFD426
  * Where each rank starts, as a share of bodyweight, for a one-rep max. These are round numbers chosen for this app, a rough guide and not
  * an official table: published tables have terms that do not allow copying them. Dumbbell curl is the weight in one hand.
  */
-type LiftId = 'bench' | 'ohp' | 'close' | 'row' | 'curl' | 'dead' | 'rdl' | 'squat';
 const GUIDE: Record<LiftId, { name: string; male: number[]; female: number[] }> = {
   bench: { name: 'Bench press', male: [0.45, 0.7, 1, 1.4, 1.8], female: [0.25, 0.4, 0.65, 0.95, 1.25] },
   ohp: { name: 'Overhead press', male: [0.25, 0.45, 0.65, 0.9, 1.15], female: [0.15, 0.28, 0.42, 0.6, 0.8] },
@@ -46,6 +45,8 @@ const GUIDE: Record<LiftId, { name: string; male: number[]; female: number[] }> 
   rdl: { name: 'Romanian deadlift', male: [0.6, 0.9, 1.25, 1.7, 2.15], female: [0.4, 0.65, 0.95, 1.3, 1.7] },
   squat: { name: 'Back squat', male: [0.65, 1, 1.4, 1.9, 2.4], female: [0.4, 0.65, 1, 1.4, 1.8] },
 };
+
+export const LIFTS = (Object.keys(GUIDE) as LiftId[]).map((id) => ({ id, name: GUIDE[id].name }));
 
 export type Level = { rank: number; /* 0 to 1 along all five ranks */ place: number; /* kilos to the next rank, 0 at the top */ more: number };
 
