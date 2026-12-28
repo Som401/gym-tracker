@@ -72,7 +72,7 @@ function Session({ w }: { w: Workout }) {
   const done = sets.filter((x) => x.doneAt).length;
   const before = useQuery((db) => previousTotal(db, w), [w.id]);
   const next = saved ? undefined : w.exercises.find((e) => !isDone(e) && e.sets.some((x) => x.doneAt)) ?? w.exercises.find((e) => !isDone(e));
-  const name = w.name.toLowerCase();
+  const name = w.name;
   return (
     <>
       <View style={[s.card, st.total]}>
@@ -132,7 +132,7 @@ function Rest({ days, weekday }: { days: RoutineDay[]; weekday: number }) {
   return (
     <View style={[s.card, { marginTop: 16, padding: 18 }]}>
       <T size={21} weight="700">Nothing planned today</T>
-      {next && <T color={C.mute} style={{ marginTop: 4 }}>Next is {next.name.toLowerCase()}, {(next.weekday - weekday + 7) % 7 === 1 ? 'tomorrow' : `on ${DAYS[next.weekday]}`}.</T>}
+      {next && <T color={C.mute} style={{ marginTop: 4 }}>Next is {next.name}, {(next.weekday - weekday + 7) % 7 === 1 ? 'tomorrow' : `on ${DAYS[next.weekday]}`}.</T>}
     </View>
   );
 }
