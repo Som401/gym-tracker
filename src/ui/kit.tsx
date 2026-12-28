@@ -1,10 +1,10 @@
 /* The small parts every screen is made of. */
 import { type ReactNode, useEffect, useState } from 'react';
-import { Keyboard, Pressable, type PressableProps, StyleSheet, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { Keyboard, Platform, Pressable, type PressableProps, StyleSheet, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
+import Animated, { FadeIn, SlideInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { Platform } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 import { C, spring } from './theme';
 
 type TProps = TextProps & { size?: number; weight?: TextStyle['fontWeight']; color?: string; tight?: number; line?: number };
@@ -43,8 +43,8 @@ export function Tap({ style, children, scale = 0.97, ...rest }: Omit<PressablePr
 export function Big({ label, onPress, quiet, disabled, style }: { label: string; onPress: () => void; quiet?: boolean; disabled?: boolean; style?: ViewStyle }) {
   const off = quiet || disabled;
   return (
-    <Tap onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }} style={{ ...s.big, backgroundColor: off ? C.raised : C.yellow, ...style }}>
-      <T size={18} weight="700" color={off ? C.white : C.black} numberOfLines={1} style={disabled && { color: C.dim }}>{label}</T>
+    <Tap onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }} style={{ ...s.big, backgroundColor: off ? 'rgba(255,255,255,0.16)' : C.yellow, ...style }}>
+      <T size={19} weight="700" color={off ? C.white : C.black} numberOfLines={1} style={disabled && { color: C.dim }}>{label}</T>
     </Tap>
   );
 }
@@ -91,7 +91,7 @@ export function Stepper({ text, label, onLess, onMore }: { text: string; label: 
   );
 }
 
-export function Segmented<K extends string | number>({ options, value, onChange }: { options: [K, string][]; value: K; onChange: (k: K) => void }) {
+export function Segmented<K extends string | number>({ options, value, onChange, solid }: { options: [K, string][]; value: K; onChange: (k: K) => void; /* on the page itself, not on a card */ solid?: boolean }) {
   const [w, setW] = useState(0);
   const i = Math.max(0, options.findIndex(([k]) => k === value));
   const x = useSharedValue(i);
@@ -99,8 +99,8 @@ export function Segmented<K extends string | number>({ options, value, onChange 
   const cell = (w - 4) / options.length;
   const thumb = useAnimatedStyle(() => ({ width: cell, transform: [{ translateX: x.value * cell }] }));
   return (
-    <View style={s.seg} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {w > 0 && <Animated.View style={[s.thumb, thumb]} />}
+    <View style={[s.seg, solid && { backgroundColor: C.card }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && options.some(([k]) => k === value) && <Animated.View style={[s.thumb, thumb]} />}
       {options.map(([k, name]) => (
         <Pressable key={k} style={s.segBtn} onPress={() => onChange(k)} accessibilityRole="button" accessibilityState={{ selected: k === value }}>
           <T size={15} weight="600" numberOfLines={1}>{name}</T>
@@ -135,22 +135,65 @@ export function Ring({ share, size, width, track = C.track, color = C.yellow, ch
   );
 }
 
-/* The top of a sheet. iPhones draw the sheet itself; Android needs room for the status bar. */
-export function Sheet({ title, sub, note, right, onClose, children, back }: { title: string; sub?: string; note?: string; right?: ReactNode; onClose: () => void; children: ReactNode; back?: boolean }) {
-  const { top } = useSafeAreaInsets();
+/* A gym plate seen from the front, with a number on it. */
+export function Plate({ color, size, children }: { color: string; size: number; children: ReactNode }) {
   return (
-    <View style={[s.sheet, { paddingTop: Platform.OS === 'ios' ? 0 : top }]}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+      <LinearGradient colors={['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.38)']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+      <View style={{ position: 'absolute', left: 5, right: 5, top: 5, bottom: 5, borderRadius: size / 2, borderWidth: 2, borderColor: 'rgba(0,0,0,0.28)' }} />
+      {children}
+    </View>
+  );
+}
+
+/* The big ring on the Today screen: a black plate whose rim fills up. */
+export function PlateRing({ share, children }: { share: number; children: ReactNode }) {
+  const c = 2 * Math.PI * 59;
+  return (
+    <View style={{ width: 132, height: 132, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={132} height={132} style={StyleSheet.absoluteFill}>
+        <Defs><SvgGradient id="iron" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#4A4A50" /><Stop offset="0.5" stopColor="#29292D" /><Stop offset="1" stopColor="#19191C" /></SvgGradient></Defs>
+        <Circle cx={66} cy={66} r={66} fill="#000" />
+        <Circle cx={66} cy={66} r={59} stroke={C.track} strokeWidth={12} fill="none" />
+        {share > 0 && <Circle cx={66} cy={66} r={59} stroke={C.yellow} strokeWidth={12} fill="none" strokeLinecap="round" strokeDasharray={`${Math.min(1, share) * c} ${c}`} transform="rotate(-90 66 66)" />}
+        <Circle cx={66} cy={66} r={50} fill="url(#iron)" />
+        <Circle cx={66} cy={66} r={43} stroke="#000" strokeOpacity={0.45} strokeWidth={1.5} fill="none" />
+        <Circle cx={66} cy={66} r={41.5} stroke="#FFF" strokeOpacity={0.1} strokeWidth={1} fill="none" />
+        <Circle cx={66} cy={66} r={31} fill="#111113" stroke="#8E8E96" strokeWidth={2} />
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+/* A sheet. iPhones draw the card themselves; Android fills the screen; the browser gets the same card as on an iPhone. */
+export function Sheet({ title, sub, dot, note, right, onClose, children, back }: { title: string; sub?: string; /* a white dot, the mark for "last time" on the dials */ dot?: boolean; note?: string; right?: ReactNode; onClose: () => void; children: ReactNode; back?: boolean }) {
+  const { top } = useSafeAreaInsets();
+  const body = (
+    <>
       <View style={s.grab} />
       <View style={s.head}>
         <View style={{ flex: 1 }}>
           <T size={28} weight="700" accessibilityRole="header">{title}</T>
-          {!!sub && <T size={15} color={C.mute} style={{ marginTop: 2 }}>{sub}</T>}
+          {!!sub && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 2 }}>
+              {dot && <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: C.white }} />}
+              <T size={15} color={C.mute} style={{ flexShrink: 1 }}>{sub}</T>
+            </View>
+          )}
           {!!note && <T size={15} weight="600" color={C.yellow} numberOfLines={1} style={{ marginTop: 2 }}>{note}</T>}
         </View>
         {right}
-        <Round icon={back ? 'M9 2L4 7l5 5' : I.close} label={back ? 'Back' : 'Close'} size={34} onPress={onClose} />
+        <Round icon={back ? 'M9 2L4 7l5 5' : I.close} label={back ? 'Back' : 'Close'} size={32} onPress={onClose} />
       </View>
       {children}
+    </>
+  );
+  if (Platform.OS !== 'web') return <View style={[s.sheet, { paddingTop: Platform.OS === 'ios' ? 0 : top }]}>{body}</View>;
+  return (
+    <View style={{ flex: 1, paddingTop: Math.max(top + 15, 24) }}>
+      <Animated.View entering={FadeIn.duration(200)} style={StyleSheet.absoluteFill}><Pressable aria-label="Close" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)' }} /></Animated.View>
+      <Animated.View entering={SlideInDown.duration(320)} style={[s.sheet, s.webSheet]}>{body}</Animated.View>
     </View>
   );
 }
@@ -182,7 +225,7 @@ export const H2 = ({ children }: { children: ReactNode }) => (
 );
 
 export const s = StyleSheet.create({
-  big: { minHeight: 56, borderRadius: 28, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
+  big: { minHeight: 58, borderRadius: 29, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   link: { minHeight: 44, paddingHorizontal: 4, justifyContent: 'center' },
   stepper: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.1)' },
   stepBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -191,6 +234,7 @@ export const s = StyleSheet.create({
   thumb: { position: 'absolute', left: 2, top: 2, bottom: 2, borderRadius: 12, backgroundColor: C.thumb },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
   sheet: { flex: 1, backgroundColor: C.sheet, paddingHorizontal: 20 },
+  webSheet: { borderTopLeftRadius: 38, borderTopRightRadius: 38, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.22)', overflow: 'hidden' },
   grab: { width: 38, height: 5, borderRadius: 3, backgroundColor: '#85858D', alignSelf: 'center', marginTop: 8, marginBottom: 12 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingBottom: 10 },
   card: { borderRadius: 26, backgroundColor: C.card, overflow: 'hidden' },

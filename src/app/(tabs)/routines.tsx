@@ -6,7 +6,7 @@ import { many } from '../../data/logic.ts';
 import { activeRoutine, listRoutines } from '../../data/routines.ts';
 import { building, useQuery, useToday } from '../../data/store.ts';
 import type { Routine } from '../../data/types.ts';
-import { Big, H2, I, Icon, T, Tap, s } from '../../ui/kit';
+import { Big, H2, I, Icon, Plate, T, Tap, s } from '../../ui/kit';
 import { daysText } from '../../ui/text';
 import { C } from '../../ui/theme';
 
@@ -44,10 +44,11 @@ export default function Routines() {
           </View>
         </Tap>
       )}
-      {own.length > 0 && <><H2>Your own</H2><List routines={own} /></>}
       <H2>Ready to use</H2>
       <List routines={all.filter((r) => r.isTemplate)} />
-      <Big label="Build a routine" onPress={create} style={{ marginTop: 14 }} />
+      <H2>Your own</H2>
+      {own.length > 0 && <View style={{ marginBottom: 12 }}><List routines={own} /></View>}
+      <Big label="Build a routine" onPress={create} />
       <T size={15} color={C.mute} style={{ marginTop: 10, marginHorizontal: 4 }}>Pick your days and choose from 657 exercises, or add your own.</T>
     </ScrollView>
   );
@@ -60,10 +61,9 @@ function List({ routines }: { routines: Routine[] }) {
         <View key={r.id}>
           {i > 0 && <View style={st.rule} />}
           <Tap style={st.row} onPress={() => router.push(`/routine/${r.id}`)}>
-            <View style={[st.plate, { backgroundColor: r.color }]}>
-              <View style={st.groove} />
+            <Plate color={r.color} size={50}>
               <T size={21} weight="800" color={r.color === '#F2B50A' ? C.black : C.white} maxFontSizeMultiplier={1}>{r.days.length}</T>
-            </View>
+            </Plate>
             <View style={{ flex: 1 }}><T weight="600">{r.name}</T><T size={15} color="#B4B4BC">{daysText(r)}</T></View>
             <Icon d={I.chevron} color="#8E8E96" />
           </Tap>
@@ -79,6 +79,4 @@ const st = StyleSheet.create({
   cell: { flex: 1, height: 60, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
   row: { minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: 16, paddingLeft: 16, paddingRight: 18, paddingVertical: 8 },
   rule: { height: 1, backgroundColor: C.line, marginLeft: 82 },
-  plate: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
-  groove: { position: 'absolute', left: 5, right: 5, top: 5, bottom: 5, borderRadius: 20, borderWidth: 2, borderColor: 'rgba(0,0,0,0.28)' },
 });

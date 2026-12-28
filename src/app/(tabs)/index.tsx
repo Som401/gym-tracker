@@ -8,7 +8,7 @@ import { useQuery, useToday, write } from '../../data/store.ts';
 import type { RoutineDay, Workout } from '../../data/types.ts';
 import { finishedOn, lifted, openWorkout, planFor, previousTotal, startWorkout, trainedDays } from '../../data/workouts.ts';
 import { ExerciseRow } from '../../ui/ExerciseRow';
-import { Big, H2, I, Icon, Link, Ring, T, Tap, s } from '../../ui/kit';
+import { Big, H2, I, Icon, Link, PlateRing, Ring, T, Tap, s } from '../../ui/kit';
 import { C } from '../../ui/theme';
 
 export default function Today() {
@@ -36,6 +36,8 @@ export default function Today() {
   );
 }
 
+/* "Push day" inside a sentence. Names the person wrote stay as written. */
+const lower = (name: string) => (/^(Push|Pull|Leg|Upper|Lower|Full|Chest|Back|Shoulders|Arms|Legs|Core)\b/.test(name) ? name[0].toLowerCase() + name.slice(1) : name);
 const begin = (dayId: string | null) => { write((db) => startWorkout(db, dayId)); };
 
 function Week({ today, workout, plan }: { today: string; workout: Workout | null; plan: RoutineDay[] }) {
@@ -72,18 +74,18 @@ function Session({ w }: { w: Workout }) {
   const done = sets.filter((x) => x.doneAt).length;
   const before = useQuery((db) => previousTotal(db, w), [w.id]);
   const next = saved ? undefined : w.exercises.find((e) => !isDone(e) && e.sets.some((x) => x.doneAt)) ?? w.exercises.find((e) => !isDone(e));
-  const name = w.name;
+  const name = lower(w.name);
   return (
     <>
       <View style={[s.card, st.total]}>
-        <Ring size={118} width={12} share={sets.length ? done / sets.length : 0}>
-          <T size={25} weight="700" line={1.1} maxFontSizeMultiplier={1}>{done}</T>
-          <T size={13} weight="600" color={C.mute} maxFontSizeMultiplier={1}>of {many(sets.length, 'set')}</T>
-        </Ring>
+        <PlateRing share={sets.length ? done / sets.length : 0}>
+          <T size={24} weight="700" line={1.05} maxFontSizeMultiplier={1} accessibilityLabel={`${done} of ${many(sets.length, 'set')} done`}>{done}</T>
+          <T size={13} weight="600" line={1.2} maxFontSizeMultiplier={1} accessible={false}>of {sets.length}</T>
+        </PlateRing>
         <View style={{ flex: 1 }}>
           <T size={15} weight="600" color={C.dim}>{saved ? 'Lifted today' : 'Lifted so far'}</T>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
-            <T size={38} weight="700" numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>{thousands(lifted(w))}</T><T weight="600" color="#B4B4BC">kg</T>
+            <T size={40} weight="700" numberOfLines={1} adjustsFontSizeToFit style={{ flexShrink: 1 }}>{thousands(lifted(w))}</T><T weight="600" color="#B4B4BC">kg</T>
           </View>
           <T size={15} color={C.mute} style={{ marginTop: 4 }}>{before ? `Last ${name} you reached ${thousands(before.total)} kg` : `Your first ${name}`}</T>
         </View>
@@ -177,7 +179,7 @@ const st = StyleSheet.create({
   week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 14, paddingHorizontal: 2 },
   day: { width: 42, alignItems: 'center', gap: 4 },
   due: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.dim },
-  total: { marginTop: 14, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 18 },
+  total: { marginTop: 14, paddingVertical: 16, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 18 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10, marginBottom: 2, paddingHorizontal: 4 },
   planned: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 9 },
   other: { minHeight: 66, paddingHorizontal: 18, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -65,7 +65,7 @@ export default function Build() {
           <View style={st.title}>
             <View style={{ flex: 1 }}>
               <T size={21} weight="700">{DAYS[day]}</T>
-              <T size={15} color={C.mute}>{items.length ? many(items.reduce((a, x) => a + x.sets, 0), 'set') : 'Rest day. Add an exercise to train on it.'}</T>
+              <T size={15} color={C.mute}>{items.length ? `${auto.name}, ${many(items.reduce((a, x) => a + x.sets, 0), 'set')}` : 'Rest day. Add an exercise to train on it.'}</T>
             </View>
             {items.length > 0 && <Link label={moving ? 'Cancel' : 'Move day'} onPress={() => setMoving(!moving)} />}
           </View>

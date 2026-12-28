@@ -10,7 +10,7 @@ import { Big, I, Icon, Link, Sheet, T, useFoot } from '../../ui/kit';
 import { C } from '../../ui/theme';
 
 const LOOK: Record<Verdict, [word: string, icon: string, color: string]> = {
-  improved: ['Improved', I.up, C.yellow], same: ['Same', I.same, C.white], below: ['Not improved', I.down, C.below], first: ['First time', I.plus, C.mute], skipped: ['Not done', I.dash, C.dim],
+  improved: ['Improved', I.up, C.yellow], same: ['Same', I.same, C.white], below: ['Below', I.down, C.below], first: ['First time', I.plus, C.mute], skipped: ['Not done', I.dash, C.dim],
 };
 
 export default function Result() {
@@ -38,7 +38,7 @@ export default function Result() {
   };
 
   return (
-    <Sheet title={done ? 'How it went' : 'Nothing done yet'} sub={`${w.name}, ${longDay(fromKey(w.day))}`} onClose={() => router.back()}>
+    <Sheet title={done ? 'How it went' : 'Nothing done yet'} sub={r.before ? `${w.name}, against ${longDay(fromKey(r.before.day))}` : `${w.name}, ${longDay(fromKey(w.day))}`} onClose={() => router.back()}>
       <ScrollView style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
         {done > 0 && (
           <>
@@ -46,7 +46,7 @@ export default function Result() {
               {([['improved', r.improved], ['same', r.same], ['below', r.below]] as const).map(([v, n]) => (
                 <View key={v} style={st.tile} accessible accessibilityLabel={`${LOOK[v][0]}: ${n}`}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T size={42} weight="700">{n}</T><Icon d={LOOK[v][1]} size={21} width={2} color={LOOK[v][2]} /></View>
-                  <T size={13} weight="600" numberOfLines={1} maxFontSizeMultiplier={1}>{LOOK[v][0]}</T>
+                  <T size={15} weight="600" numberOfLines={1} maxFontSizeMultiplier={1}>{LOOK[v][0]}</T>
                 </View>
               ))}
             </View>

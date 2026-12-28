@@ -17,6 +17,7 @@ import { C } from '../../ui/theme';
 const TYPES: [SetType, string][] = [['normal', 'Normal'], ['warmup', 'Warm-up'], ['drop', 'Drop set'], ['failure', 'Failure']];
 const BIG_MARK: Record<number, number> = { 1: 5, 1.25: 4, 2: 5, 2.5: 4, 5: 4, 10: 5 };
 const short = (s: PastSet) => (s.weight ? `${s.weight} × ` : '') + s.reps;
+const restWords = (n: number) => (n % 60 ? `${restText(n)} minutes` : many(n / 60, 'minute'));
 const restText = (n: number) => (n ? `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` : 'No rest');
 
 export default function Log() {
@@ -45,8 +46,8 @@ export default function Log() {
   const sub = !e.last ? 'First time doing this one' : old ? `Last time, set ${working(e.sets.slice(0, i)).length + 1}: ${old.weight ? `${old.weight} kg × ` : ''}${old.reps}${old.weight ? '' : ' reps'}` : `Last time you did ${many(e.last.sets.length, 'set')}`;
 
   return (
-    <Sheet title={e.name} sub={sub} note={options ? undefined : e.note} onClose={() => router.back()}
-      right={<Round icon={I.pencil} label={options ? 'Close the options' : 'Note and options'} size={34} on={options} onPress={() => setOptions(!options)} />}>
+    <Sheet title={e.name} sub={sub} dot={!!old} note={options ? undefined : e.note} onClose={() => router.back()}
+      right={<Round icon={I.pencil} label={options ? 'Close the options' : 'Note and options'} size={32} on={options} onPress={() => setOptions(!options)} />}>
       {options || !set
         ? <Options key={e.id} e={e} list={list} setIndex={i} onSetRemoved={() => setPicked(null)} />
         : <Sets {...{ e, list, i, resting, old, live, setLive, picked, setPicked, show, rest, foot }} />}
@@ -112,7 +113,7 @@ function Sets({ e, list, i, resting, old, live, setLive, setPicked, show, rest, 
   const count = (x: WorkoutExercise) => x.sets.filter((s) => s.doneAt).length;
   const hint = resting ? 'All sets done' : nextDrop ? 'Next, straight into the drop set'
     : mate && !isDone(mate) && count(mate) <= count(e) ? `Next, straight into ${mate.name.toLowerCase()}`
-      : e.restSeconds ? `Then rest for ${restText(e.restSeconds)}` : 'No rest after this one';
+      : e.restSeconds ? `Then rest for ${e.restSeconds < 60 ? many(e.restSeconds, 'second') : restWords(e.restSeconds)}` : 'No rest after this one';
 
   let order = 0;
   const [height, setHeight] = useState(0);
@@ -129,7 +130,7 @@ function Sets({ e, list, i, resting, old, live, setLive, setPicked, show, rest, 
         {set.type === 'warmup' ? <T size={15} color={C.mute}>Warm-ups stay out of your results</T>
           : set.type === 'drop' ? <T size={15} color={C.mute}>About 20% lighter, with no rest before it</T>
             : !tip ? <T size={15} color={C.mute}>Start light. Next time you get a suggestion</T>
-              : weight === tip.weight && (tip.weight > 0 || reps === tip.reps) ? <T size={15} color={C.mute}>Suggested: {tip.why}</T>
+              : weight === tip.weight && (tip.weight > 0 || reps === tip.reps) ? <T size={15} color={C.mute}>{tip.weight ? 'Suggested weight' : 'Suggested'}: {tip.why}</T>
                 : !set.doneAt && <Link size={15} label={tip.weight ? `Use the suggested ${tip.weight} kg` : `Use the suggested ${tip.reps} reps`} onPress={() => { write((db) => changeSet(db, e, i, { weight: tip.weight, ...(tip.weight ? {} : { reps: tip.reps }) })); setLive(null); }} />}
       </View>
       <Dial label={`weight, ${e.name}`} unit="kg" subject={set.id} value={weight} {...range} gap={13} every={BIG_MARK[e.step] ?? 5} ghost={old?.weight} onChange={on.weight.move} onSettle={on.weight.keep} />

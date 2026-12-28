@@ -1,6 +1,8 @@
 # Gym tracker
 
-An iPhone and Android app to log workouts like a to-do list. Each set shows what you did last time, the app suggests the next weight, and the end of a workout tells you, exercise by exercise, whether you improved. Everything stays on the phone.
+An iPhone and Android app to log workouts like a to-do list. Each set shows what you did last time, the app suggests the next weight, and the end of a workout tells you, exercise by exercise, whether you improved. It draws the progress of every lift, keeps a calendar with your streak, sums up each month, ranks your main lifts for your bodyweight, and exports everything to a file. Everything stays on the phone.
+
+Not built yet: the friends board.
 
 Built with React Native, Expo (SDK 58) and SQLite.
 
@@ -36,7 +38,7 @@ npm install
 npm run web
 ```
 
-Leave that window open, and open <http://localhost:8081/phone.html>, which shows the app at phone size. Workouts are saved in that browser. Vibration and notifications only work on a phone.
+The first start takes a minute. Leave that window open, and open <http://localhost:8081/phone.html>, which shows the app at phone size. Workouts are saved in that browser. Vibration and notifications only work on a phone.
 
 ## Try it while working on the code
 
@@ -52,9 +54,12 @@ npx expo start
 | Folder | What it holds |
 | --- | --- |
 | `src/app` | The screens. Each file is one |
-| `src/ui` | The shared parts: dial, barbell, buttons, tab bar |
+| `src/ui` | The shared parts: dial, barbell, chart, calendar, muscle figure, buttons, tab bar |
 | `src/data/logic.ts` | The training rules: next weight, improved or not, supersets |
 | `src/data/workouts.ts`, `routines.ts` | Everything read from or written to the database |
+| `src/data/stats.ts` | Progress, streak and monthly recap, worked out from the workouts |
+| `src/data/body.ts` | The person's details and the strength ranks |
+| `src/data/export.ts` | Spreadsheet, backup and bringing a backup back |
 | `src/data/schema.ts`, `migrate.ts` | The database, and how it changes between versions |
 | `src/data/library.ts`, `templates.ts` | The 657 exercises and the ready-made routines |
 
@@ -67,4 +72,6 @@ npm run typecheck
 
 ## Credits
 
-The exercise list comes from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain.
+The exercise list comes from [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is in the public domain. The muscle figure comes from [react-native-body-highlighter](https://github.com/HichamELBSI/react-native-body-highlighter), under the MIT license.
+
+The strength ranks are this app's own rough guide, as multiples of bodyweight. They are not an official table.

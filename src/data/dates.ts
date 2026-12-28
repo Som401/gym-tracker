@@ -12,3 +12,8 @@ export const weekdayOf = (d: Date) => (d.getDay() + 6) % 7;
 export const mondayOf = (d: Date) => addDays(d, -weekdayOf(d));
 export const longDay = (d: Date) => `${DAYS[weekdayOf(d)]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
 export const clock = (iso: string) => { const d = new Date(iso); return `${two(d.getHours())}:${two(d.getMinutes())}`; };
+/* "18 Oct", with the year once it is not this year's */
+export const shortDay = (key: string, today: string) => {
+  const d = fromKey(key);
+  return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}${key.slice(0, 4) === today.slice(0, 4) ? '' : ` ${key.slice(0, 4)}`}`;
+};
