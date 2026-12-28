@@ -36,8 +36,9 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "iphone": "expo run:ios --device --configuration Release --no-bundler",
     "web": "expo start --web",
     "test": "node --test --disable-warning=ExperimentalWarning 'tests/*.test.ts'",
     "typecheck": "tsc --noEmit"

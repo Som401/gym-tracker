@@ -4,21 +4,37 @@ An iPhone and Android app to log workouts like a to-do list. Each set shows what
 
 Built with React Native, Expo (SDK 58) and SQLite.
 
-## Open it on your phone
+## Install it on an iPhone
 
-You need [Node.js](https://nodejs.org) 22.13 or newer, and the free Expo Go app on the phone, with a free Expo account.
+This puts the app itself on the phone. It then works anywhere, without the computer, and needs no Expo account.
+
+You need a Mac with macOS 26 (Tahoe) or newer, [Xcode](https://apps.apple.com/app/xcode/id497799835) 26.4 or newer, [Node.js](https://nodejs.org) 22.13 or newer, [CocoaPods](https://cocoapods.org), and a free Apple Account.
+
+1. Open Xcode once and let it finish installing its parts, with iOS ticked. In its settings, under Accounts, add your Apple Account. Then choose Manage Certificates and add an Apple Development certificate.
+2. Connect the iPhone with a cable and tap Trust on it. Turn on Settings > Privacy & Security > Developer Mode, and let the phone restart.
+3. Run:
 
 ```bash
 git clone https://github.com/Som401/gym-tracker.git
 cd gym-tracker
 npm install
+npm run iphone
+```
+
+4. The first time, allow the app on the iPhone in Settings > General > VPN & Device Management.
+
+If signing says the bundle identifier is not available, change `bundleIdentifier` in `app.json` to one of your own, delete the `ios` folder and run it again.
+
+With a free Apple Account the app stops opening after 7 days. Run `npm run iphone` again to renew it, with the same Apple Account and the same bundle identifier. **Do not delete the app from the phone first: deleting it also deletes the workouts.** A paid Apple Developer membership makes this once a year.
+
+## Try it while working on the code
+
+With the free Expo Go app on the phone, signed in to the same Expo account as the computer, on the same Wi-Fi:
+
+```bash
 npx expo login
 npx expo start
 ```
-
-Sign in to Expo Go with the same account, then scan the code with the camera. The phone and the computer must be on the same Wi-Fi. If they can't find each other, use `npx expo start --tunnel`.
-
-Expo Go only runs the app while the computer is serving it. Installing it for good needs a build of the app.
 
 ## Where things are
 
