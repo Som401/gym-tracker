@@ -54,7 +54,7 @@ export function draftFrom(r: Routine, copy: boolean): Draft {
       items: d.items.map(({ superset, ...x }, i) => ({ ...x, paired: superset !== null && d.items[i + 1]?.superset === superset })),
     };
   }
-  return { id: copy ? null : r.id, name: copy ? `My ${r.name.toLowerCase()}` : r.name, days };
+  return { id: copy ? null : r.id, name: copy ? `My ${r.name[0].toLowerCase()}${r.name.slice(1)}` : r.name, days };
 }
 
 /* Saves a routine the person built. Days keep their id when the weekday stays, so earlier workouts stay linked to them. */

@@ -7,6 +7,7 @@ export const C = {
 
 /* Apple's way to describe a spring: damping ratio (1 = no bounce) and response in seconds. */
 export function spring(damping = 1, response = 0.35): WithSpringConfig {
+  'worklet';
   const w = (2 * Math.PI) / response;
   return { mass: 1, stiffness: w * w, damping: 2 * damping * w };
 }
