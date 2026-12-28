@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { afterSet, compare, dayTitle, loadText, matching, plates, snap, suggest, thousands } from '../src/data/logic.ts';
+import { afterSet, compare, dayTitle, loadText, matching, plates, snap, stepUp, suggest, thousands, trainedMinutes } from '../src/data/logic.ts';
 import type { LastSession, PastSet, SetType, WorkoutExercise } from '../src/data/types.ts';
 
 const past = (weight: number, reps: number[], type: SetType = 'normal'): PastSet[] => reps.map((r) => ({ weight, reps: r, type }));
-const last = (sets: PastSet[], missed = 0): LastSession => ({ day: '2026-12-20', sets, slots: sets, missed });
+const last = (sets: PastSet[], missed = 0, goal = 8): LastSession => ({ day: '2026-12-20', sets, slots: sets, missed, goal });
 const ex = (sets: PastSet[], before: LastSession | null, more: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
   id: 'a', exerciseId: 'x', name: 'Bench press', kind: 'barbell', targetReps: 8, superset: null, note: '', restSeconds: 120, step: 2.5, best: 70, last: before,
   sets: sets.map((s, i) => ({ ...s, id: String(i), doneAt: '2026-12-27T10:00:00Z' })), ...more,
@@ -82,4 +82,25 @@ test('day names and numbers', () => {
   assert.equal(dayTitle([{ muscle: 'chest', sets: 4 }, { muscle: 'triceps', sets: 3 }]).name, 'Chest and arms');
   assert.equal(thousands(1234567), '1,234,567');
   assert.equal(thousands(850), '850');
+});
+
+test('a planned number of reps that went up is not called a miss', () => {
+  assert.deepEqual(suggest('barbell', 2.5, 10, last(past(70, [8, 8]))), { weight: 70, reps: 10, why: '10 reps now, 8 last time' });
+});
+
+test('a missed set does not send bodyweight reps back to the plan', () => {
+  assert.equal(suggest('bodyweight', 2.5, 8, last(past(0, [13, 13]), 1))?.reps, 13);
+});
+
+test('one step up always lands on a weight the dial has', () => {
+  assert.equal(stepUp('barbell', 5, 62.5), 65);
+  assert.equal(stepUp('barbell', 2.5, 62.5), 65);
+  assert.equal(stepUp('barbell', 2.5, 400), 400);
+  assert.equal(stepUp('dumbbell', 2.5, 8), 10);
+});
+
+test('a workout carried on days later does not count the days between', () => {
+  const at = (day: number, h: number, m: number) => new Date(2026, 11, day, h, m).toISOString();
+  assert.equal(trainedMinutes(at(1, 18, 0), [at(1, 18, 30), at(1, 18, 10), at(3, 9, 0), at(3, 9, 5)]), 35);
+  assert.equal(trainedMinutes(at(1, 18, 0), []), 0);
 });

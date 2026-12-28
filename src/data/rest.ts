@@ -3,8 +3,7 @@ import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import { readValue, saveValue } from './native';
-import { type Rest, resting, useStore } from './store.ts';
+import { type Rest, keep, readKept, resting, useStore } from './store.ts';
 
 const KEY = 'rest';
 const CHANNEL = 'rest';
@@ -17,17 +16,17 @@ if (phone) {
   });
 }
 
-/* Picks up a rest that was running when the app closed. */
+/* Picks up a rest that was running when the app closed, or before the sample data was opened. */
 export function restoreRest() {
   try {
-    const saved = JSON.parse(readValue(KEY) ?? 'null') as Rest;
-    if (saved && saved.end > Date.now()) resting.set(saved);
-  } catch { /* a broken value only loses the running timer */ }
+    const saved = JSON.parse(readKept(KEY) ?? 'null') as Rest;
+    resting.set(saved && saved.end > Date.now() ? saved : null);
+  } catch { resting.set(null); /* a broken value only loses the running timer */ }
 }
 
 function save(rest: Rest) {
   resting.set(rest);
-  saveValue(KEY, JSON.stringify(rest));
+  keep(KEY, JSON.stringify(rest));
 }
 
 let latest = 0;

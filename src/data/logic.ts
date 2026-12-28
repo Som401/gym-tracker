@@ -29,6 +29,13 @@ export function snap(kind: LoadKind, step: number, weight: number) {
   return round(r.min + i * step);
 }
 
+/* The next weight up that the dial has. It matters after a change of step: from 62.5 in steps of 5 comes 65, not 67.5. */
+export function stepUp(kind: LoadKind, step: number, weight: number) {
+  const { min, count } = dialRange(kind, step);
+  const i = Math.floor((weight - min) / step + 0.001) + 1;
+  return Math.max(weight, round(min + Math.max(0, Math.min(count - 1, i)) * step));
+}
+
 /* Epley's estimated one-rep max. Bodyweight exercises count reps, plus any added weight. */
 export const strength = (kind: LoadKind, s: { weight: number; reps: number }) =>
   kind === 'bodyweight' ? s.reps + s.weight : s.weight * (1 + s.reps / 30);
@@ -36,6 +43,17 @@ export const strength = (kind: LoadKind, s: { weight: number; reps: number }) =>
 export const working = <T extends PastSet>(sets: T[]) => sets.filter((s) => s.type !== 'warmup');
 export const doneSets = (sets: WorkoutSet[]) => working(sets).filter((s) => s.doneAt);
 export const volume = (sets: PastSet[]) => sets.reduce((a, s) => a + s.weight * s.reps, 0);
+
+/* Minutes of training, from the start and the times the sets were ticked. A break of more than three hours is not training: the workout was carried on later. */
+export function trainedMinutes(startedAt: string, times: string[]) {
+  let sum = 0;
+  let from = Date.parse(startedAt);
+  for (const t of times.map((x) => Date.parse(x)).sort((a, b) => a - b)) {
+    if (t - from <= 3 * 3600000) sum += Math.max(0, t - from);
+    from = t;
+  }
+  return times.length ? Math.max(1, Math.round(sum / 60000)) : 0;
+}
 
 export type Suggestion = { weight: number; reps: number; why: string };
 
@@ -49,10 +67,14 @@ export function suggest(kind: LoadKind, step: number, goal: number, last: LastSe
   if (!last || !sets.length) return null;
   const weight = Math.max(...sets.map((s) => s.weight));
   const short = sets.reduce((a, s) => a + Math.max(0, goal - s.reps), 0);
-  if (last.missed) return { weight, reps: goal, why: `${many(last.missed, 'set')} missed last time` };
+  const fewest = Math.min(...sets.map((s) => s.reps));
+  const free = kind === 'bodyweight' && weight === 0;
+  /* Without added weight the reps are what grew, so a missed set must not send them back to the plan. */
+  if (last.missed) return { weight, reps: free ? Math.max(goal, fewest) : goal, why: `${many(last.missed, 'set')} missed last time` };
+  if (short && fewest >= last.goal) return { weight, reps: goal, why: `${goal} reps now, ${last.goal} last time` };
   if (short) return { weight, reps: goal, why: `${many(short, 'rep')} short last time` };
-  if (kind === 'bodyweight' && weight === 0) return { weight, reps: Math.min(MAX_REPS, Math.min(...sets.map((s) => s.reps)) + 1), why: 'one more rep than last time' };
-  return { weight: Math.min(LOAD[kind].max, round(weight + step)), reps: goal, why: 'every rep done last time' };
+  if (free) return { weight, reps: Math.min(MAX_REPS, fewest + 1), why: 'one more rep than last time' };
+  return { weight: stepUp(kind, step, weight), reps: goal, why: 'every rep done last time' };
 }
 
 /*

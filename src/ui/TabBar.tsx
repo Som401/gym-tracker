@@ -7,7 +7,7 @@ import Animated, { FadeInDown, FadeOutDown, useAnimatedStyle, useSharedValue, wi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useRest } from '../data/rest.ts';
-import { useQuery } from '../data/store.ts';
+import { sampling, useQuery, useStore } from '../data/store.ts';
 import { openWorkout } from '../data/workouts.ts';
 import { isDone } from '../data/logic.ts';
 import { Ring, T, Tap } from './kit';
@@ -24,6 +24,7 @@ const TABS = [
 export function TabBar({ index }: { index: number }) {
   const { bottom } = useSafeAreaInsets();
   const width = Math.min(useWindowDimensions().width - 32, 480);
+  const sample = useStore(sampling);
   const x = useSharedValue(index);
   useEffect(() => { x.value = withSpring(index, spring(1, 0.35)); }, [index, x]);
   const cell = (width - 10) / TABS.length;
@@ -31,7 +32,14 @@ export function TabBar({ index }: { index: number }) {
   return (
     <View style={[st.wrap, { paddingBottom: Math.max(bottom, 16) }]} pointerEvents="box-none">
       <LinearGradient colors={['rgba(10,10,12,0)', 'rgba(10,10,12,0.92)']} locations={[0, 0.75]} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      <RestPill />
+      <View style={[st.pills, sample && { width }]} pointerEvents="box-none">
+        {sample && (
+          <Tap style={st.sample} onPress={() => router.push('/sample')} accessibilityLabel="Sample data is on, open its options">
+            <T size={15} weight="700" color={C.yellow} maxFontSizeMultiplier={1.1}>Sample data</T>
+          </Tap>
+        )}
+        <RestPill />
+      </View>
       <View style={[st.bar, { width }]} accessibilityRole="tablist">
         <BlurView intensity={50} tint="dark" style={[StyleSheet.absoluteFill, { borderRadius: 32, overflow: 'hidden' }]} />
         <Animated.View style={[st.thumb, { width: cell }, thumb]} />
@@ -73,5 +81,8 @@ const st = StyleSheet.create({
   bar: { flexDirection: 'row', padding: 4, borderRadius: 33, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(48,48,54,0.62)', overflow: 'hidden' },
   thumb: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 28, backgroundColor: 'rgba(255,255,255,0.13)' },
   tab: { flex: 1, height: 56, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  /* The sample mark sits on the left, clear of the buttons on the right of the lists. */
+  pills: { flexDirection: 'row', justifyContent: 'space-between' },
+  sample: { height: 50, borderRadius: 25, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: '#3A3A40', borderWidth: 1, borderColor: 'rgba(255,212,38,0.55)' },
   pill: { width: 190, height: 50, borderRadius: 25, paddingLeft: 12, paddingRight: 18, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#3A3A40', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
 });

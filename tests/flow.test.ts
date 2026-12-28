@@ -188,7 +188,7 @@ test('this week shows the days trained', () => {
   pushDay(db, '2026-12-21');
   pushDay(db, '2026-12-28');
   assert.deepEqual(W.trainedDays(db, at('2026-12-30')), ['2026-12-28']);
-  assert.deepEqual(W.topWeights(db, exerciseId('Bench press'), '2027'), [40, 42.5]);
+  assert.deepEqual(W.topSets(db, exerciseId('Bench press'), '2027').map((x) => x.weight), [40, 42.5]);
 });
 
 /* Plans one exercise, does the sets given (null = skipped), and returns the plan for a week later. */
@@ -227,4 +227,25 @@ test('trying warm-up and going back keeps the weight', () => {
   assert.equal(bench().sets[0].weight, 47.5);
   W.setType(db, bench(), 0, 'normal');
   assert.equal(bench().sets[0].weight, 80);
+});
+
+test('changing the first set leaves the heavier sets after it alone', () => {
+  const db = testDb();
+  const id = W.startWorkout(db, 'tpl_ppla_0', at('2026-12-21'));
+  const bench = () => ids(db, id).exercises.find((e) => e.name === 'Bench press')!;
+  W.changeSet(db, bench(), 0, { weight: 60 });
+  W.changeSet(db, bench(), 2, { weight: 80 });
+  W.changeSet(db, bench(), 0, { weight: 50 });
+  assert.deepEqual(bench().sets.map((s) => s.weight), [50, 50, 80, 80]);
+});
+
+test('a set that is done keeps its weight when its type changes', () => {
+  const db = testDb();
+  const id = W.startWorkout(db, 'tpl_ppla_0', at('2026-12-21'));
+  const bench = () => ids(db, id).exercises.find((e) => e.name === 'Bench press')!;
+  W.changeSet(db, bench(), 0, { weight: 60 });
+  W.markSet(db, bench().sets[0].id, true);
+  W.setType(db, bench(), 0, 'drop');
+  W.setType(db, bench(), 3, 'drop');
+  assert.deepEqual(bench().sets.map((s) => [s.weight, s.type]), [[60, 'drop'], [60, 'normal'], [60, 'normal'], [47.5, 'drop']]);
 });

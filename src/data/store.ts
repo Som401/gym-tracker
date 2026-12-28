@@ -4,20 +4,15 @@ import { AppState } from 'react-native';
 import { dayKey } from './dates.ts';
 import { setIdMaker } from './id.ts';
 import { migrate } from './migrate.ts';
-import { openFile } from './native';
+import { type FileName, eraseFile, openFile, readValue, saveValue } from './native';
+import { fillSample } from './sample.ts';
 import type { Draft } from './routines.ts';
 import type { Db } from './types.ts';
 
 setIdMaker(Crypto.randomUUID);
 
 let db: Db;
-
-/* Called once, before the first screen shows. */
-export async function openDb() {
-  const opened = await openFile();
-  migrate(opened);
-  db = opened;
-}
+const version = createStore(0);
 
 export function createStore<T>(value: T) {
   const listeners = new Set<() => void>();
@@ -28,8 +23,6 @@ export function createStore<T>(value: T) {
   };
 }
 export const useStore = <T>(s: { get: () => T; subscribe: (l: () => void) => () => void }) => useSyncExternalStore(s.subscribe, s.get, s.get);
-
-const version = createStore(0);
 
 /* Every change goes through here, so the screens read the database again. */
 export function write<T>(change: (db: Db) => T): T {
@@ -63,3 +56,58 @@ export type Building = { draft: Draft; day: number };
 export const building = createStore<Building>({ draft: { id: null, name: '', days: {} }, day: 0 });
 export type Rest = { end: number; total: number; exercise: string } | null;
 export const resting = createStore<Rest>(null);
+
+/*
+ * Sample data, for trying the app out. It has its own database and its own small values. Opening it only changes which one the app
+ * looks at, so real workouts stay as they are, and removing it is deleting its file.
+ */
+const MODE = 'mode';
+/* true while the app shows the sample data */
+export const sampling = createStore(false);
+
+const name = (key: string) => (sampling.get() ? `sample:${key}` : key);
+/* Small values outside the database, such as the running rest. */
+export const readKept = (key: Kept) => readValue(name(key));
+export const keep = (key: Kept, value: string) => saveValue(name(key), value);
+const KEPT = ['rest', 'friends-example'] as const;
+type Kept = (typeof KEPT)[number];
+
+async function open(file: FileName) {
+  const opened = await openFile(file);
+  migrate(opened);
+  return opened;
+}
+
+let own: Db | null = null;
+const real = async () => (own ??= await open('gym'));
+
+/* Called once, before the first screen shows. */
+export async function openDb() {
+  const sample = readValue(MODE) === 'sample';
+  db = sample ? await open('sample') : await real();
+  sampling.set(sample);
+}
+
+function look(at: Db, sample: boolean) {
+  db = at;
+  saveValue(MODE, sample ? 'sample' : '');
+  sampling.set(sample);
+  version.set(version.get() + 1);
+}
+
+/* Removes the sample data and goes back to the person's own workouts. */
+export async function leaveSample() {
+  if (sampling.get()) look(await real(), false);
+  await eraseFile('sample');
+  for (const k of KEPT) saveValue(`sample:${k}`, '');
+}
+
+/* Always starts from new sample data. */
+export async function openSample() {
+  await leaveSample();
+  const sample = await open('sample');
+  /* Thousands of small writes. Losing these to a power cut would not matter. */
+  sample.execSync('PRAGMA synchronous = OFF');
+  fillSample(sample);
+  look(sample, true);
+}

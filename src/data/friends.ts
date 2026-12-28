@@ -8,8 +8,7 @@
 import { useEffect } from 'react';
 import { type Board, type Shared, toShare } from './board.ts';
 import { exampleService } from './friendsExample.ts';
-import { readValue, saveValue } from './native';
-import { createStore, readOnce, useStore } from './store.ts';
+import { createStore, keep, readKept, readOnce, sampling, useStore } from './store.ts';
 
 export type JoinAnswer = 'joined' | 'wrong_code' | 'too_many_tries' | 'already_on_a_board';
 
@@ -32,7 +31,8 @@ export interface FriendsService {
   leave(): Promise<void>;
 }
 
-const service: FriendsService = exampleService({ read: () => readValue('friends-example'), save: (v) => saveValue('friends-example', v) });
+/* When this becomes a server, sample data must not reach it: use exampleService while `sampling` is on. */
+const service: FriendsService = exampleService({ read: () => readKept('friends-example'), save: (v) => keep('friends-example', v) });
 export const connected = service.connected;
 
 type State = { board: Board | null; loaded: boolean; failed: boolean };
@@ -43,8 +43,9 @@ export async function refresh() {
 }
 
 export function useFriends(today: string) {
+  const sample = useStore(sampling);
   /* Sharing again on each visit also makes up for a time without a connection. */
-  useEffect(() => { refresh().then(() => shareAgain(today)); }, [today]);
+  useEffect(() => { refresh().then(() => shareAgain(today)); }, [today, sample]);
   return useStore(state);
 }
 

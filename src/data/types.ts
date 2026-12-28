@@ -29,6 +29,7 @@ export type LastSession = {
   day: string; /* the sets done, without warm-ups */ sets: PastSet[];
   /* the same in their places, with null where a set was skipped, so set 3 is still set 3 */ slots: (PastSet | null)[];
   /* sets that were planned but not done */ missed: number;
+  /* the reps that were planned for each set */ goal: number;
 };
 
 export type WorkoutSet = PastSet & { id: string; doneAt: string | null };

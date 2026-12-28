@@ -37,7 +37,7 @@ export default function Today() {
 }
 
 /* "Push day" inside a sentence. Names the person wrote stay as written. */
-const lower = (name: string) => (/^(Push|Pull|Leg|Upper|Lower|Full|Chest|Back|Shoulders|Arms|Legs|Core)\b/.test(name) ? name[0].toLowerCase() + name.slice(1) : name);
+const lower = (name: string) => (/^(Push|Pull|Leg|Upper|Lower|Full|Chest|Back|Shoulders|Arms|Legs|Core|Workout)\b/.test(name) ? name[0].toLowerCase() + name.slice(1) : name);
 const begin = (dayId: string | null) => { write((db) => startWorkout(db, dayId)); };
 
 function Week({ today, workout, plan }: { today: string; workout: Workout | null; plan: RoutineDay[] }) {

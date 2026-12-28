@@ -39,6 +39,7 @@ export default function Layout() {
         <Stack.Screen name="add" options={modal} />
         <Stack.Screen name="recap/[month]" options={modal} />
         <Stack.Screen name="export" options={modal} />
+        <Stack.Screen name="sample" options={modal} />
         <Stack.Screen name="about" options={modal} />
         <Stack.Screen name="friend/[id]" options={modal} />
         <Stack.Screen name="sharing" options={modal} />

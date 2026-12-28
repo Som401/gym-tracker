@@ -4,32 +4,47 @@ import type { Db } from './types.ts';
 
 const initSqlJs = require('sql.js/dist/sql-wasm-inline.js');
 
-const file = <T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>) => new Promise<T | undefined>((done) => {
+export type FileName = 'gym' | 'sample';
+/* Where each database is kept. 'db' is the name it had when there was only one. */
+const KEYS: Record<FileName, string> = { gym: 'db', sample: 'sample' };
+
+/* Kept open, so a change made just before the page closes is still saved. */
+const storage = new Promise<IDBDatabase | null>((done) => {
   try {
     const open = indexedDB.open('gym-tracker', 1);
     open.onupgradeneeded = () => open.result.createObjectStore('file');
-    open.onerror = () => done(undefined);
-    open.onsuccess = () => {
-      const r = run(open.result.transaction('file', mode).objectStore('file'));
-      r.onsuccess = () => { done(r.result); open.result.close(); };
-      r.onerror = () => { done(undefined); open.result.close(); };
-    };
-  } catch { done(undefined); /* some private windows have no storage */ }
+    open.onerror = () => done(null);
+    open.onsuccess = () => done(open.result);
+  } catch { done(null); /* some private windows have no storage */ }
+});
+let ready: IDBDatabase | null = null;
+storage.then((s) => { ready = s; });
+
+const file = <T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T>) => new Promise<T | undefined>((done) => {
+  if (!ready) { done(undefined); return; }
+  const r = run(ready.transaction('file', mode).objectStore('file'));
+  r.onsuccess = () => done(r.result);
+  r.onerror = () => done(undefined);
 });
 
-export async function openFile(): Promise<Db> {
+const stop: Partial<Record<FileName, () => void>> = {};
+
+export async function openFile(name: FileName): Promise<Db> {
   const SQL = await initSqlJs();
-  const raw = new SQL.Database(await file<Uint8Array>('readonly', (s) => s.get('db')));
+  await storage;
+  const raw = new SQL.Database(await file<Uint8Array>('readonly', (s) => s.get(KEYS[name])));
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
   const save = () => {
     clearTimeout(timer);
     timer = undefined;
     const bytes = raw.export();
     raw.exec('PRAGMA foreign_keys = ON'); /* export opens the database again */
-    file('readwrite', (s) => s.put(bytes, 'db'));
+    file('readwrite', (s) => s.put(bytes, KEYS[name]));
   };
-  const changed = () => { clearTimeout(timer); timer = setTimeout(save, 250); };
+  const changed = () => { if (closed) return; clearTimeout(timer); timer = setTimeout(save, 250); };
   window.addEventListener('pagehide', () => { if (timer) save(); });
+  stop[name] = () => { closed = true; clearTimeout(timer); timer = undefined; };
   const all = <T>(sql: string, params: unknown[]) => {
     const st = raw.prepare(sql);
     const rows: T[] = [];
@@ -47,6 +62,11 @@ export async function openFile(): Promise<Db> {
       changed();
     },
   };
+}
+
+export async function eraseFile(name: 'sample') {
+  stop[name]?.();
+  await file('readwrite', (s) => s.delete(KEYS[name]));
 }
 
 export const readValue = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };

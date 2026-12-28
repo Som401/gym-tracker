@@ -7,10 +7,10 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Path } from 'react-native-svg';
 import { clock } from '../data/dates.ts';
-import { isDone, partnerOf } from '../data/logic.ts';
+import { doneSets, isDone, partnerOf } from '../data/logic.ts';
 import { useQuery, write } from '../data/store.ts';
 import type { WorkoutExercise } from '../data/types.ts';
-import { toggleExercise, topWeights } from '../data/workouts.ts';
+import { toggleExercise, topSets } from '../data/workouts.ts';
 import { Barbell } from './Barbell';
 import { I, Icon, Ring, T, Tap } from './kit';
 import { C, spring } from './theme';
@@ -27,9 +27,12 @@ export function ExerciseRow({ e, list, startedAt, active, locked, onOpen }: Prop
   const done = isDone(e);
   const n = e.sets.filter((s) => s.doneAt).length;
   const next = e.sets.find((s) => !s.doneAt) ?? e.sets[e.sets.length - 1];
-  const before = useQuery((db) => topWeights(db, e.exerciseId, startedAt), [e.exerciseId, startedAt]);
-  const heaviest = Math.max(0, ...e.sets.filter((s) => s.doneAt && s.type !== 'warmup').map((s) => s.weight));
-  const history = n ? [...before, heaviest] : before;
+  const before = useQuery((db) => topSets(db, e.exerciseId, startedAt), [e.exerciseId, startedAt]);
+  const today = doneSets(e.sets);
+  const tops = today.length ? [...before, { weight: Math.max(...today.map((s) => s.weight)), reps: Math.max(...today.map((s) => s.reps)) }] : before;
+  /* Without added weight the reps are what grows. */
+  const byReps = e.kind === 'bodyweight' && tops.every((s) => !s.weight);
+  const history = tops.map((s) => (byReps ? s.reps : s.weight));
   const gain = history.length > 1 ? Math.round((history[history.length - 1] - history[0]) * 100) / 100 : 0;
   const mate = partnerOf(list, e);
   const i = list.indexOf(e);
@@ -85,7 +88,7 @@ export function ExerciseRow({ e, list, startedAt, active, locked, onOpen }: Prop
               {history.length > 1 && (
                 <View style={{ alignItems: 'flex-end' }}>
                   <Svg width={58} height={22} viewBox="0 0 58 22" fill="none"><Path d={sparkline(history)} stroke={done || active ? C.yellow : '#8E8E96'} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /></Svg>
-                  {gain !== 0 && <T size={13} weight="600" color={C.mute}>{gain > 0 ? '+' : '−'}{Math.abs(gain)} kg</T>}
+                  {gain !== 0 && <T size={13} weight="600" color={C.mute}>{gain > 0 ? '+' : '−'}{Math.abs(gain)} {byReps ? (Math.abs(gain) === 1 ? 'rep' : 'reps') : 'kg'}</T>}
                 </View>
               )}
             </Pressable>

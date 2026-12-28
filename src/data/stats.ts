@@ -1,6 +1,6 @@
 /* What the finished workouts say: progress per lift, calendar, streak and monthly recap. */
 import { MONTHS, addDays, dayKey, fromKey, mondayOf, weekdayOf } from './dates.ts';
-import { many } from './logic.ts';
+import { many, trainedMinutes } from './logic.ts';
 import type { Db, LiftId, LoadKind, Muscle } from './types.ts';
 
 export type SessionExercise = {
@@ -27,14 +27,14 @@ function read(db: Db): Session[] {
     const list = by.get(workoutId) ?? by.set(workoutId, []).get(workoutId)!;
     list.push({ exerciseId: r.exerciseId, name: r.name, muscle: r.muscle, kind: r.kind, sets: r.sets, top: r.top, reps: r.reps, volume: r.volume, strength: r.strength, lift: r.lift, record: before !== null && r.top > before, gained: before !== null ? Math.max(0, Math.round((r.top - before) * 100) / 100) : 0 });
   }
-  const heads = db.getAllSync<{ id: string; name: string; day: string; startedAt: string; end: string }>(
-    `SELECT w.id, w.name, w.day, w.started_at AS startedAt, max(s.done_at) AS end
+  const heads = db.getAllSync<{ id: string; name: string; day: string; startedAt: string; times: string }>(
+    `SELECT w.id, w.name, w.day, w.started_at AS startedAt, group_concat(s.done_at) AS times
      FROM workout w JOIN workout_exercise we ON we.workout_id = w.id JOIN workout_set s ON s.workout_exercise_id = we.id
      WHERE w.finished_at IS NOT NULL AND s.done_at IS NOT NULL GROUP BY w.id ORDER BY w.started_at`, []);
-  return heads.filter((h) => by.has(h.id)).map(({ end, ...h }) => {
+  return heads.filter((h) => by.has(h.id)).map(({ times, ...h }) => {
     const exercises = by.get(h.id)!;
     return {
-      ...h, exercises, minutes: Math.max(1, Math.round((Date.parse(end) - Date.parse(h.startedAt)) / 60000)),
+      ...h, exercises, minutes: trainedMinutes(h.startedAt, times.split(',')),
       volume: exercises.reduce((a, e) => a + e.volume, 0), records: exercises.filter((e) => e.record).length,
     };
   });

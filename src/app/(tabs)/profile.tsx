@@ -8,7 +8,7 @@ import { MONTHS, fromKey } from '../../data/dates.ts';
 import { connected, useFriends } from '../../data/friends.ts';
 import { MUSCLE_NAMES, many } from '../../data/logic.ts';
 import { sessions } from '../../data/stats.ts';
-import { useQuery, useToday, write } from '../../data/store.ts';
+import { sampling, useQuery, useStore, useToday, write } from '../../data/store.ts';
 import type { Muscle } from '../../data/types.ts';
 import { Figure } from '../../ui/Figure';
 import { H2, I, Icon, Link, Ring, Round, Segmented, T, Tap, s } from '../../ui/kit';
@@ -32,6 +32,7 @@ export default function Profile() {
   const sets = useQuery((db) => muscleSets(db, list, today, week), [list, today, week]);
   const { board } = useFriends(today);
   const share = useQuery(shareSettings, []);
+  const sample = useStore(sampling);
   const known = me.sex !== null && me.weight !== null;
   const all = overall(ranked);
   const near = closest(ranked);
@@ -134,6 +135,8 @@ export default function Profile() {
         <Go name="Sharing with friends" sub={!board ? 'Nothing is shared' : connected ? sharedList(share) : 'Example board, nothing is sent'} onPress={() => (board ? router.push('/sharing') : router.navigate('/friends'))} />
         <View style={{ height: 1, marginLeft: 18, backgroundColor: C.line }} />
         <Go name="Export and backup" sub="A file you can keep or send" onPress={() => router.push('/export')} />
+        <View style={{ height: 1, marginLeft: 18, backgroundColor: C.line }} />
+        <Go name="Sample data" sub={sample ? 'On. Your own workouts are hidden' : 'Try the app with invented workouts'} onPress={() => router.push('/sample')} />
       </View>
     </ScrollView>
   );

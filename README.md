@@ -40,6 +40,8 @@ npm run web
 
 The first start takes a minute. Leave that window open, and open <http://localhost:8081/phone.html>, which shows the app at phone size. Workouts are saved in that browser. Vibration and notifications only work on a phone.
 
+To try every screen without training for weeks first, open Profile, then Sample data. It fills a separate database with twelve weeks of invented workouts and hides your own until you go back.
+
 ## Try it while working on the code
 
 With the free Expo Go app on the phone, signed in to the same Expo account as the computer, on the same Wi-Fi:

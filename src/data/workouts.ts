@@ -1,18 +1,18 @@
 import { addDays, dayKey, mondayOf } from './dates.ts';
 import { newId } from './id.ts';
-import { DEFAULT_REST, LOAD, compare, doneSets, snap, suggest, suggestSet, volume, weightForType } from './logic.ts';
+import { DEFAULT_REST, LOAD, compare, doneSets, snap, suggest, suggestSet, trainedMinutes, volume, weightForType } from './logic.ts';
 import type { Db, LastSession, LoadKind, PastSet, SetType, Workout, WorkoutExercise, WorkoutSet } from './types.ts';
 
 /* The latest finished workout before `before` in which this exercise was really done. */
 function lastSession(db: Db, exerciseId: string, before: string): LastSession | null {
-  const from = db.getFirstSync<{ id: string; day: string }>(
-    `SELECT workout_exercise_id AS id, day FROM counted_set WHERE exercise_id = ? AND started_at < ? AND type <> 'drop' ORDER BY started_at DESC LIMIT 1`, [exerciseId, before]);
+  const from = db.getFirstSync<{ id: string; day: string; goal: number }>(
+    `SELECT workout_exercise_id AS id, day, target_reps AS goal FROM counted_set WHERE exercise_id = ? AND started_at < ? AND type <> 'drop' ORDER BY started_at DESC LIMIT 1`, [exerciseId, before]);
   if (!from) return null;
   const sets = db.getAllSync<PastSet & { doneAt: string | null }>(
     `SELECT weight_kg AS weight, reps, type, done_at AS doneAt FROM workout_set WHERE workout_exercise_id = ? AND type <> 'warmup' ORDER BY position`, [from.id]);
   const slots = sets.map(({ weight, reps, type, doneAt }) => (doneAt ? { weight, reps, type } : null));
   return {
-    day: from.day, slots,
+    day: from.day, goal: from.goal, slots,
     sets: slots.filter((s) => s !== null),
     missed: sets.filter((s) => !s.doneAt && s.type !== 'drop').length,
   };
@@ -105,23 +105,22 @@ export function removeExercise(db: Db, e: WorkoutExercise) {
   });
 }
 
-/* Changes a set. While it is still to do, the same kind of sets after it follow along. */
+/* Changes a set. While it is still to do, the sets after it that had the same number follow along. In 60, 70, 80 the others stay. */
 export function changeSet(db: Db, e: WorkoutExercise, i: number, to: { weight?: number; reps?: number }) {
   const set = e.sets[i];
-  const ids = set.doneAt ? [set.id] : [set.id, ...e.sets.slice(i + 1).filter((s) => !s.doneAt && s.type === set.type).map((s) => s.id)];
+  const rest = set.doneAt ? [] : e.sets.slice(i + 1).filter((s) => !s.doneAt && s.type === set.type);
   db.withTransactionSync(() => {
-    for (const id of ids) {
-      if (to.weight !== undefined) db.runSync('UPDATE workout_set SET weight_kg = ? WHERE id = ?', [to.weight, id]);
-      if (to.reps !== undefined) db.runSync('UPDATE workout_set SET reps = ? WHERE id = ?', [to.reps, id]);
-    }
+    if (to.weight !== undefined) for (const s of [set, ...rest.filter((x) => x.weight === set.weight)]) db.runSync('UPDATE workout_set SET weight_kg = ? WHERE id = ?', [to.weight, s.id]);
+    if (to.reps !== undefined) for (const s of [set, ...rest.filter((x) => x.reps === set.reps)]) db.runSync('UPDATE workout_set SET reps = ? WHERE id = ?', [to.reps, s.id]);
   });
 }
 
 export const markSet = (db: Db, setId: string, done: boolean, now = new Date()) =>
   db.runSync('UPDATE workout_set SET done_at = ? WHERE id = ?', [done ? now.toISOString() : null, setId]);
 
+/* A set that is done keeps the weight that was lifted. */
 export const setType = (db: Db, e: WorkoutExercise, i: number, type: SetType) =>
-  db.runSync('UPDATE workout_set SET type = ?, weight_kg = ? WHERE id = ?', [type, weightForType(e, i, type), e.sets[i].id]);
+  db.runSync('UPDATE workout_set SET type = ?, weight_kg = ? WHERE id = ?', [type, e.sets[i].doneAt ? e.sets[i].weight : weightForType(e, i, type), e.sets[i].id]);
 
 export function addSet(db: Db, e: WorkoutExercise) {
   const l = e.sets[e.sets.length - 1];
@@ -189,20 +188,18 @@ export function previousTotal(db: Db, w: { routineDayId: string | null; name: st
 export function resultOf(db: Db, w: Workout) {
   const rows = w.exercises.map((e) => ({ id: e.id, name: e.name, last: e.last, ...compare(e) }));
   const count = (v: string) => rows.filter((r) => r.verdict === v).length;
-  const times = w.exercises.flatMap((e) => e.sets.map((s) => s.doneAt)).filter((t): t is string => t !== null).sort();
-  const end = times[times.length - 1];
+  const times = w.exercises.flatMap((e) => e.sets.map((s) => s.doneAt)).filter((t): t is string => t !== null);
   return {
     rows, improved: count('improved'), same: count('same'), below: count('below'), records: rows.filter((r) => r.record).length,
     total: lifted(w), before: previousTotal(db, w),
-    /* up to the last set, so forgetting to press Finish does not add hours */
-    minutes: end ? Math.max(1, Math.round((Date.parse(end) - Date.parse(w.startedAt)) / 60000)) : 0,
+    minutes: trainedMinutes(w.startedAt, times),
   };
 }
 
-/* The top weight of the last ten sessions, oldest first, for the small line on the Today screen. */
-export const topWeights = (db: Db, exerciseId: string, before: string): number[] => db.getAllSync<{ w: number }>(
-  `SELECT max(weight_kg) AS w FROM counted_set WHERE exercise_id = ? AND started_at < ? GROUP BY workout_id ORDER BY started_at DESC LIMIT 10`,
-  [exerciseId, before]).map((r) => r.w).reverse();
+/* The top weight and most reps of the last ten sessions, oldest first, for the small line on the Today screen. */
+export const topSets = (db: Db, exerciseId: string, before: string) => db.getAllSync<{ weight: number; reps: number }>(
+  `SELECT max(weight_kg) AS weight, max(reps) AS reps FROM counted_set WHERE exercise_id = ? AND started_at < ? GROUP BY workout_id ORDER BY started_at DESC LIMIT 10`,
+  [exerciseId, before]).reverse();
 
 /* This week's days that have a finished workout. */
 export const trainedDays = (db: Db, now: Date): string[] => db.getAllSync<{ day: string }>(

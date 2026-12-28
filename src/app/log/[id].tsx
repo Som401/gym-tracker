@@ -121,10 +121,11 @@ function Sets({ e, list, i, resting, old, live, setLive, setPicked, show, rest, 
   return (
     <View style={{ flex: 1, paddingBottom: foot }} onLayout={(x) => setHeight(x.nativeEvent.layout.height)}>
       <ScrollView style={{ flex: 1, marginHorizontal: -20 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20 }} scrollEnabled={small} showsVerticalScrollIndicator={false}>
-      <View style={[st.scene, small && { minHeight: 44 }]}>
-        {!small && <Barbell kind={e.kind} weight={weight} width="100%" height="100%" />}
-        {best && <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={st.best}><T size={15} weight="600" color={C.yellow}>New best</T><T size={15} weight="600" color={C.yellow}>+{Math.round((weight - e.best) * 100) / 100} kg</T></Animated.View>}
-        <View style={st.load} pointerEvents="none"><T size={15} weight="600" color={C.mute}>{loadLabel}</T><T size={15} weight="600">{load}</T></View>
+      <View style={[st.scene, small && { minHeight: 24 }]}>
+        {/* Laid over the room that is left, so the drawing never pushes the sets off the screen. */}
+        {!small && <View style={StyleSheet.absoluteFill}><Barbell kind={e.kind} weight={weight} width="100%" height="100%" /></View>}
+        {best && <Animated.View entering={FadeIn.duration(200)} exiting={FadeOut.duration(120)} style={[st.best, small && st.bestSmall]}><T size={15} weight="600" color={C.yellow}>New best</T><T size={15} weight="600" color={C.yellow}>+{Math.round((weight - e.best) * 100) / 100} kg</T></Animated.View>}
+        <View style={[st.load, small && st.loadSmall]} pointerEvents="none"><T size={15} weight="600" color={C.mute}>{loadLabel}</T><T size={15} weight="600">{load}</T></View>
       </View>
       <View style={st.tip}>
         {set.type === 'warmup' ? <T size={15} color={C.mute}>Warm-ups stay out of your results</T>
@@ -134,12 +135,12 @@ function Sets({ e, list, i, resting, old, live, setLive, setPicked, show, rest, 
                 : !set.doneAt && <Link size={15} label={tip.weight ? `Use the suggested ${tip.weight} kg` : `Use the suggested ${tip.reps} reps`} onPress={() => { write((db) => changeSet(db, e, i, { weight: tip.weight, ...(tip.weight ? {} : { reps: tip.reps }) })); setLive(null); }} />}
       </View>
       <Dial label={`weight, ${e.name}`} unit="kg" subject={set.id} value={weight} {...range} gap={13} every={BIG_MARK[e.step] ?? 5} ghost={old?.weight} onChange={on.weight.move} onSettle={on.weight.keep} />
-      <View style={{ height: 8 }} />
+      {!small && <View style={{ height: 8 }} />}
       <Dial label={`reps, ${e.name}`} unit={reps === 1 ? 'rep' : 'reps'} subject={set.id} value={reps} min={1} step={1} count={MAX_REPS} gap={44} every={1} ghost={old?.reps} onChange={on.reps.move} onSettle={on.reps.keep} />
-      <View style={{ marginTop: 10 }}>
+      <View style={{ marginTop: small ? 4 : 10 }}>
         <Segmented options={TYPES} value={set.type} onChange={(t) => { if (t !== set.type) { write((db) => setType(db, e, i, t)); setPicked(i); setLive(null); } }} />
       </View>
-      <View style={{ flexDirection: 'row', marginTop: 10 }}>
+      <View style={{ flexDirection: 'row', marginTop: small ? 6 : 10 }}>
         <View style={{ width: 47, paddingTop: 27 }}><T size={14} weight="600" color="#B4B4BC" line={1.43} maxFontSizeMultiplier={1}>Last</T><T size={14} weight="600" line={1.5} maxFontSizeMultiplier={1}>Today</T></View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginRight: -20 }} contentContainerStyle={{ gap: 6, paddingRight: 20, flexGrow: 1 }}>
           {e.sets.map((x, j) => {
@@ -212,6 +213,9 @@ const st = StyleSheet.create({
   scene: { flex: 1, minHeight: 60, marginHorizontal: -20 },
   best: { position: 'absolute', right: 20, top: 4, alignItems: 'flex-end' },
   load: { position: 'absolute', right: 20, bottom: 4, alignItems: 'flex-end' },
+  /* without the drawing there is one line for both */
+  bestSmall: { right: undefined, left: 20, top: undefined, bottom: 0, flexDirection: 'row', gap: 6 },
+  loadSmall: { bottom: 0, flexDirection: 'row', gap: 6 },
   tip: { height: 38, alignItems: 'center', justifyContent: 'center' },
   set: { flexGrow: 1, minWidth: 70, height: 78, paddingHorizontal: 4, borderRadius: 16, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   rest: { minHeight: 44, marginVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 10 },

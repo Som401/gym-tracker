@@ -6,7 +6,7 @@ import { backup, exportRows, readBackup, restore, savedCount, toCsv, workoutCoun
 import { pickTextFile, saveFile } from '../data/files';
 import { many } from '../data/logic.ts';
 import { skipRest } from '../data/rest.ts';
-import { useQuery, useToday, write } from '../data/store.ts';
+import { sampling, useQuery, useStore, useToday, write } from '../data/store.ts';
 import { Big, Link, Segmented, Sheet, T, Tap, useFoot } from '../ui/kit';
 import { C } from '../ui/theme';
 
@@ -26,6 +26,7 @@ export default function Export() {
   const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
   const [chosen, setChosen] = useState<{ text: string; workouts: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const sample = useStore(sampling);
   const foot = useFoot();
 
   const month = kind === 'sheet' && period === 'month' ? today.slice(0, 7) : undefined;
@@ -41,7 +42,7 @@ export default function Export() {
   const create = async () => {
     forget();
     setBusy(true);
-    const name = kind === 'backup' ? `gym-backup-${today}.json` : `gym-workouts-${month ?? today}.csv`;
+    const name = `gym-${sample ? 'sample-' : ''}${kind === 'backup' ? `backup-${today}.json` : `workouts-${month ?? today}.csv`}`;
     try {
       await saveFile(name, make(), kind === 'backup' ? 'application/json' : 'text/csv');
       setMessage({ text: count ? `${name} is ready, with ${many(count, 'workout')}.` : `${name} is ready.` });
@@ -74,7 +75,7 @@ export default function Export() {
   };
 
   return (
-    <Sheet title="Export workouts" sub="A file you can keep or send to yourself" onClose={() => router.back()}>
+    <Sheet title="Export workouts" sub={sample ? 'This is the sample data, not your own workouts' : 'A file you can keep or send to yourself'} onClose={() => router.back()}>
       <ScrollView style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 12 }} showsVerticalScrollIndicator={false}>
         {/* A backup is always everything. The switch stays in place, so the cards below don't jump. */}
         <View style={kind === 'backup' && { opacity: 0.4 }} pointerEvents={kind === 'backup' ? 'none' : 'auto'}>
@@ -113,7 +114,7 @@ export default function Export() {
                 <>
                   <T size={15} style={{ textAlign: 'center' }}>This backup holds {many(chosen.workouts, 'workout')}.</T>
                   {/* Not a Link: this one is long enough to wrap, and has to stay centred. */}
-                  <Tap onPress={replace} style={st.confirm}><T weight="600" color={C.below} style={{ textAlign: 'center' }}>Replace everything on this phone with it</T></Tap>
+                  <Tap onPress={replace} style={st.confirm}><T weight="600" color={C.below} style={{ textAlign: 'center' }}>{sample ? 'Replace the sample data with it, not your own workouts' : 'Replace everything on this phone with it'}</T></Tap>
                 </>
               )}
             </View>
