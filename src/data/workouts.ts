@@ -1,18 +1,19 @@
 import { addDays, dayKey, mondayOf } from './dates.ts';
 import { newId } from './id.ts';
-import { DEFAULT_REST, LOAD, compare, doneSets, snap, suggest, volume, weightForType } from './logic.ts';
+import { DEFAULT_REST, LOAD, compare, doneSets, snap, suggest, suggestSet, volume, weightForType } from './logic.ts';
 import type { Db, LastSession, LoadKind, PastSet, SetType, Workout, WorkoutExercise, WorkoutSet } from './types.ts';
 
 /* The latest finished workout before `before` in which this exercise was really done. */
 function lastSession(db: Db, exerciseId: string, before: string): LastSession | null {
   const from = db.getFirstSync<{ id: string; day: string }>(
-    `SELECT workout_exercise_id AS id, day FROM counted_set WHERE exercise_id = ? AND started_at < ? ORDER BY started_at DESC LIMIT 1`, [exerciseId, before]);
+    `SELECT workout_exercise_id AS id, day FROM counted_set WHERE exercise_id = ? AND started_at < ? AND type <> 'drop' ORDER BY started_at DESC LIMIT 1`, [exerciseId, before]);
   if (!from) return null;
   const sets = db.getAllSync<PastSet & { doneAt: string | null }>(
     `SELECT weight_kg AS weight, reps, type, done_at AS doneAt FROM workout_set WHERE workout_exercise_id = ? AND type <> 'warmup' ORDER BY position`, [from.id]);
+  const slots = sets.map(({ weight, reps, type, doneAt }) => (doneAt ? { weight, reps, type } : null));
   return {
-    day: from.day,
-    sets: sets.filter((s) => s.doneAt).map(({ weight, reps, type }) => ({ weight, reps, type })),
+    day: from.day, slots,
+    sets: slots.filter((s) => s !== null),
     missed: sets.filter((s) => !s.doneAt && s.type !== 'drop').length,
   };
 }
@@ -52,16 +53,17 @@ export function planFor(db: Db, x: Pick<Planned, 'exerciseId' | 'kind' | 'reps'>
   const step = db.getFirstSync<{ s: number | null }>('SELECT step_kg AS s FROM exercise_setting WHERE exercise_id = ?', [x.exerciseId])?.s ?? LOAD[x.kind].step;
   const last = lastSession(db, x.exerciseId, before);
   const tip = suggest(x.kind, step, x.reps, last);
-  return { weight: tip?.weight ?? snap(x.kind, step, LOAD[x.kind].first), reps: tip?.reps ?? x.reps, last };
+  return { weight: tip?.weight ?? snap(x.kind, step, LOAD[x.kind].first), reps: tip?.reps ?? x.reps, last, step };
 }
 
 function insertExercise(db: Db, workoutId: string, x: Planned, position: number, startedAt: string) {
   const id = newId();
-  const { weight, reps } = planFor(db, x, startedAt);
+  const { weight, reps, last, step } = planFor(db, x, startedAt);
   db.runSync('INSERT INTO workout_exercise (id, workout_id, exercise_id, position, target_reps, superset_group) VALUES (?, ?, ?, ?, ?, ?)',
     [id, workoutId, x.exerciseId, position, x.reps, x.superset]);
   for (let i = 0; i < x.sets; i++) {
-    db.runSync('INSERT INTO workout_set (id, workout_exercise_id, position, weight_kg, reps) VALUES (?, ?, ?, ?, ?)', [newId(), id, i, weight, reps]);
+    const tip = suggestSet(x.kind, step, x.reps, last, i);
+    db.runSync('INSERT INTO workout_set (id, workout_exercise_id, position, weight_kg, reps) VALUES (?, ?, ?, ?, ?)', [newId(), id, i, tip?.weight ?? weight, tip?.reps ?? reps]);
   }
 }
 

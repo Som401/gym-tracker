@@ -4,7 +4,7 @@ import { afterSet, compare, dayTitle, loadText, matching, plates, snap, suggest,
 import type { LastSession, PastSet, SetType, WorkoutExercise } from '../src/data/types.ts';
 
 const past = (weight: number, reps: number[], type: SetType = 'normal'): PastSet[] => reps.map((r) => ({ weight, reps: r, type }));
-const last = (sets: PastSet[], missed = 0): LastSession => ({ day: '2026-12-20', sets, missed });
+const last = (sets: PastSet[], missed = 0): LastSession => ({ day: '2026-12-20', sets, slots: sets, missed });
 const ex = (sets: PastSet[], before: LastSession | null, more: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
   id: 'a', exerciseId: 'x', name: 'Bench press', kind: 'barbell', targetReps: 8, superset: null, note: '', restSeconds: 120, step: 2.5, best: 70, last: before,
   sets: sets.map((s, i) => ({ ...s, id: String(i), doneAt: '2026-12-27T10:00:00Z' })), ...more,

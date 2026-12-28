@@ -55,6 +55,18 @@ export function suggest(kind: LoadKind, step: number, goal: number, last: LastSe
   return { weight: Math.min(LOAD[kind].max, round(weight + step)), reps: goal, why: 'every rep done last time' };
 }
 
+/*
+ * The suggestion for one set. When last time's sets climbed, as in 60, 70, 80, only the heaviest ones take the step up.
+ * `i` counts working sets from 0.
+ */
+export function suggestSet(kind: LoadKind, step: number, goal: number, last: LastSession | null, i: number): Suggestion | null {
+  const tip = suggest(kind, step, goal, last);
+  const past = last?.slots[i];
+  if (!tip || !past || past.type === 'drop') return tip;
+  const top = Math.max(...last.sets.filter((s) => s.type !== 'drop').map((s) => s.weight));
+  return past.weight < top ? { weight: past.weight, reps: goal, why: 'same as this set last time' } : tip;
+}
+
 export type Verdict = 'improved' | 'same' | 'below' | 'first' | 'skipped';
 export type Comparison = { verdict: Verdict; now: string; was: string; delta: string; record: boolean };
 
@@ -119,7 +131,8 @@ export function loadText(kind: LoadKind, weight: number): [label: string, text: 
 export function weightForType(e: WorkoutExercise, i: number, type: PastSet['type']) {
   const set = e.sets[i];
   const base = suggest(e.kind, e.step, e.targetReps, e.last)?.weight;
-  const before = e.sets.slice(0, i).reverse().find((s) => s.type !== 'warmup');
+  const usual = (s: PastSet) => s.type === 'normal' || s.type === 'failure';
+  const before = e.sets.slice(0, i).reverse().find(usual) ?? e.sets.slice(i + 1).find(usual);
   if (type === 'drop') return snap(e.kind, e.step, (before ?? set).weight * 0.8);
   if (type === 'warmup') return snap(e.kind, e.step, (base ?? set.weight) * 0.6);
   const special = set.type === 'drop' || set.type === 'warmup';
@@ -129,7 +142,7 @@ export function weightForType(e: WorkoutExercise, i: number, type: PastSet['type
 /* The set from last time that matches set `i`: warm-ups are not counted, so set 1 always meets set 1. */
 export function matching(e: Pick<WorkoutExercise, 'sets' | 'last'>, i: number): PastSet | null {
   if (e.sets[i]?.type === 'warmup') return null;
-  return e.last?.sets[working(e.sets.slice(0, i)).length] ?? null;
+  return e.last?.slots[working(e.sets.slice(0, i)).length] ?? null;
 }
 
 export const isDone = (e: WorkoutExercise) => e.sets.length > 0 && e.sets.every((s) => s.doneAt);

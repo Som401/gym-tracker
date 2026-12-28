@@ -23,7 +23,11 @@ export type RoutineDay = { id: string; weekday: number; name: string; shortName:
 export type Routine = { id: string; name: string; color: string; isTemplate: boolean; days: RoutineDay[] };
 
 export type PastSet = { weight: number; reps: number; type: SetType };
-export type LastSession = { day: string; sets: PastSet[]; /* sets that were planned but not done */ missed: number };
+export type LastSession = {
+  day: string; /* the sets done, without warm-ups */ sets: PastSet[];
+  /* the same in their places, with null where a set was skipped, so set 3 is still set 3 */ slots: (PastSet | null)[];
+  /* sets that were planned but not done */ missed: number;
+};
 
 export type WorkoutSet = PastSet & { id: string; doneAt: string | null };
 export type WorkoutExercise = {

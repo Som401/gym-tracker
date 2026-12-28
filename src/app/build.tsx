@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { DAYS } from '../data/dates.ts';
 import { dayTitle, many } from '../data/logic.ts';
 import { type Draft, type DraftItem, activeRoutine, saveRoutine, useRoutine as activate } from '../data/routines.ts';
 import { building, useStore, write } from '../data/store.ts';
-import { Big, I, Icon, Link, Sheet, Stepper, T, Tap, useFoot } from '../ui/kit';
+import { AboveKeyboard, Big, I, Icon, Link, Sheet, Stepper, T, Tap, useFoot } from '../ui/kit';
 import { C } from '../ui/theme';
 
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
@@ -47,7 +47,7 @@ export default function Build() {
 
   return (
     <Sheet title={draft.id ? 'Edit routine' : 'New routine'} sub={moving ? `Tap the day to move ${DAYS[day]} to` : 'Pick a day, then fill it'} onClose={() => router.back()}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <AboveKeyboard>
         <ScrollView style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <T size={15} weight="600" color={C.mute} style={{ marginBottom: 6 }}>Name</T>
           <TextInput value={draft.name} onChangeText={(name) => set({ name })} placeholder="My routine" placeholderTextColor={C.dim} accessibilityLabel="Name" style={st.input} returnKeyType="done" maxLength={40} />
@@ -94,7 +94,7 @@ export default function Build() {
           <Big label="Add exercises" quiet={items.length > 0} onPress={() => router.push('/add?into=build')} style={{ marginTop: 12 }} />
         </ScrollView>
         {full.length > 0 && <View style={{ paddingTop: 10, paddingBottom: foot }}><Big label={`Save, ${many(full.length, 'day')} a week`} onPress={save} /></View>}
-      </KeyboardAvoidingView>
+      </AboveKeyboard>
     </Sheet>
   );
 }

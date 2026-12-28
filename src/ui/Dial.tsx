@@ -17,21 +17,28 @@ type Props = {
   onChange: (v: number) => void; onSettle: (v: number) => void;
 };
 
+const PIECE = 60;
+
 const Ruler = memo(function Ruler({ min, step, count, gap, every }: Pick<Props, 'min' | 'step' | 'count' | 'gap' | 'every'>) {
-  let minor = '';
-  let major = '';
+  /* In pieces, because one drawing of 500 marks is wider than a phone can draw. */
+  const pieces: { minor: string; major: string }[] = [];
   const marks: { x: number; text: string }[] = [];
   const first = Math.round(min / step);
   for (let i = 0; i < count; i++) {
+    if (i % PIECE === 0) pieces.push({ minor: '', major: '' });
+    const piece = pieces[pieces.length - 1];
+    const at = (i % PIECE) * gap + 1;
     const x = i * gap + 1;
-    if ((first + i) % every === 0) { major += `M${x} 8V22`; marks.push({ x, text: String(Math.round((min + i * step) * 100) / 100) }); } else minor += `M${x} 12V22`;
+    if ((first + i) % every === 0) { piece.major += `M${at} 8V22`; marks.push({ x, text: String(Math.round((min + i * step) * 100) / 100) }); } else piece.minor += `M${at} 12V22`;
   }
   return (
     <>
-      <Svg width={count * gap + 2} height={24} style={{ position: 'absolute', left: -1, top: 0 }}>
+      {pieces.map(({ minor, major }, k) => (
+      <Svg key={k} width={PIECE * gap + 2} height={24} style={{ position: 'absolute', left: k * PIECE * gap - 1, top: 0 }}>
         <Path d={minor} stroke="#77777F" strokeWidth={1.5} strokeLinecap="round" />
         <Path d={major} stroke="#D6D6DC" strokeWidth={1.5} strokeLinecap="round" />
       </Svg>
+      ))}
       {marks.map((m) => <T key={m.x} size={13} weight="600" color={C.mute} maxFontSizeMultiplier={1} style={{ position: 'absolute', left: m.x - 21, top: 26, width: 40, textAlign: 'center' }}>{m.text}</T>)}
     </>
   );

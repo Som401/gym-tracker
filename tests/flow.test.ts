@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { TEMPLATES, parsePlan } from '../src/data/templates.ts';
 import { exerciseId, library } from '../src/data/library.ts';
 import { migrate } from '../src/data/migrate.ts';
+import { matching } from '../src/data/logic.ts';
 import * as R from '../src/data/routines.ts';
 import * as W from '../src/data/workouts.ts';
 import type { Db } from '../src/data/types.ts';
@@ -188,4 +189,42 @@ test('this week shows the days trained', () => {
   pushDay(db, '2026-12-28');
   assert.deepEqual(W.trainedDays(db, at('2026-12-30')), ['2026-12-28']);
   assert.deepEqual(W.topWeights(db, exerciseId('Bench press'), '2027'), [40, 42.5]);
+});
+
+/* Plans one exercise, does the sets given (null = skipped), and returns the plan for a week later. */
+function benchTwice(sets: ({ weight: number; type?: 'drop' } | null)[], earlier?: () => void, db = testDb()) {
+  earlier?.();
+  const id = W.startWorkout(db, 'tpl_ppla_0', at('2026-12-21'));
+  const bench = (w = id) => ids(db, w).exercises.find((e) => e.name === 'Bench press')!;
+  sets.forEach((s, i) => {
+    if (!s) return;
+    if (s.type) W.setType(db, bench(), i, s.type);
+    W.changeSet(db, bench(), i, { weight: s.weight });
+    W.markSet(db, bench().sets[i].id, true);
+  });
+  W.finishWorkout(db, id, at('2026-12-21', '11:00'));
+  return bench(W.startWorkout(db, 'tpl_ppla_0', at('2026-12-28')));
+}
+test('climbing sets keep climbing, and only the top one goes up', () => {
+  const e = benchTwice([{ weight: 60 }, { weight: 70 }, { weight: 80 }, { weight: 90 }]);
+  assert.deepEqual(e.sets.map((s) => s.weight), [60, 70, 80, 92.5]);
+});
+test('a skipped set keeps its place', () => {
+  const e = benchTwice([null, { weight: 50 }, { weight: 55 }, { weight: 55 }]);
+  assert.deepEqual([0, 1, 2, 3].map((i) => matching(e, i)?.weight ?? null), [null, 50, 55, 55]);
+});
+test('a session with only a drop set done does not replace the real last session', () => {
+  const db = testDb();
+  const e = benchTwice([{ weight: 65, type: 'drop' }], () => pushDay(db, '2026-12-14'), db);
+  assert.deepEqual([e.last?.day, e.sets[0].weight], ['2026-12-14', 42.5]);
+});
+test('trying warm-up and going back keeps the weight', () => {
+  const db = testDb();
+  const id = W.startWorkout(db, 'tpl_ppla_0', at('2026-12-28'));
+  const bench = () => ids(db, id).exercises[1];
+  W.changeSet(db, bench(), 0, { weight: 80 });
+  W.setType(db, bench(), 0, 'warmup');
+  assert.equal(bench().sets[0].weight, 47.5);
+  W.setType(db, bench(), 0, 'normal');
+  assert.equal(bench().sets[0].weight, 80);
 });

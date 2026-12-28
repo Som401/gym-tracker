@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import { LOAD, MAX_REPS, afterSet, dialRange, isDone, loadText, many, matching, nextAfter, partnerOf, suggest, working } from '../../data/logic.ts';
+import { LOAD, MAX_REPS, afterSet, dialRange, isDone, loadText, many, matching, nextAfter, partnerOf, suggestSet, working } from '../../data/logic.ts';
 import { skipRest, startRest, useRest } from '../../data/rest.ts';
 import { useQuery, write } from '../../data/store.ts';
 import type { PastSet, SetType, WorkoutExercise } from '../../data/types.ts';
@@ -67,7 +67,7 @@ function Sets({ e, list, i, resting, old, live, setLive, setPicked, show, rest, 
   const weight = mine?.weight ?? set.weight;
   const reps = mine?.reps ?? set.reps;
   const range = dialRange(e.kind, e.step);
-  const tip = set.type === 'warmup' || set.type === 'drop' ? null : suggest(e.kind, e.step, e.targetReps, e.last);
+  const tip = set.type === 'warmup' || set.type === 'drop' ? null : suggestSet(e.kind, e.step, e.targetReps, e.last, working(e.sets.slice(0, i)).length);
   const best = e.best > 0 && weight > e.best && set.type !== 'warmup';
   const [loadLabel, load] = loadText(e.kind, weight);
   const mate = partnerOf(list, e);

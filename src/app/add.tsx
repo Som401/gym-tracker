@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { DAYS } from '../data/dates.ts';
 import { KIND_OF } from '../data/library.ts';
@@ -9,7 +9,7 @@ import { addCustomExercise, listExercises } from '../data/routines.ts';
 import { building, useQuery, useStore, write } from '../data/store.ts';
 import type { Equipment, Exercise, LoadKind, Muscle } from '../data/types.ts';
 import { addExercises, openWorkout } from '../data/workouts.ts';
-import { Big, Chip, I, Icon, Link, Sheet, T, Tap, useFoot } from '../ui/kit';
+import { AboveKeyboard, Big, Chip, I, Icon, Link, Sheet, T, Tap, useFoot } from '../ui/kit';
 import { C } from '../ui/theme';
 
 const EQUIPMENT = Object.keys(KIND_OF) as Equipment[];
@@ -51,7 +51,7 @@ export default function Add() {
   return (
     <Sheet title={into === 'build' ? `Add to ${DAYS[day]}` : 'Add exercises'} sub={creating ? 'Your own exercise' : hits.length < all.length ? `${hits.length} of ${all.length} exercises` : `${all.length} exercises`}
       back={into === 'build' || creating} onClose={() => (creating ? setCreating(false) : router.back())}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <AboveKeyboard>
         {creating
           ? <Create name={query.trim()} group={group} gear={gear} onDone={(x) => { flip(x.id); setCreating(false); setQuery(''); setGroup('All'); setGear('All'); }} />
           : (
@@ -73,7 +73,7 @@ export default function Add() {
               {picks.length > 0 && <View style={{ paddingTop: 8, paddingBottom: foot }}><Big label={`Add ${many(picks.length, 'exercise')}`} onPress={done} /></View>}
             </>
           )}
-      </KeyboardAvoidingView>
+      </AboveKeyboard>
     </Sheet>
   );
 }

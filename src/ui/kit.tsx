@@ -1,6 +1,6 @@
 /* The small parts every screen is made of. */
 import { type ReactNode, useEffect, useState } from 'react';
-import { Pressable, type PressableProps, StyleSheet, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
+import { Keyboard, Pressable, type PressableProps, StyleSheet, Text, type TextProps, type TextStyle, View, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -150,6 +150,25 @@ export function Sheet({ title, sub, note, right, onClose, children, back }: { ti
         {right}
         <Round icon={back ? 'M9 2L4 7l5 5' : I.close} label={back ? 'Back' : 'Close'} size={34} onPress={onClose} />
       </View>
+      {children}
+    </View>
+  );
+}
+
+/* Lifts what is inside above the keyboard. Sheets reach the bottom of the screen, so the keyboard's height is the room needed. */
+export function AboveKeyboard({ children }: { children: ReactNode }) {
+  const [keys, setKeys] = useState(0);
+  const [height, setHeight] = useState({ full: 0, now: 0 });
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const up = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => { if (ios) Keyboard.scheduleLayoutAnimation(e); setKeys(e.endCoordinates.height); });
+    const down = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', (e) => { if (ios) Keyboard.scheduleLayoutAnimation(e); setKeys(0); });
+    return () => { up.remove(); down.remove(); };
+  }, []);
+  /* Some Android phones shrink the screen themselves; then only the difference is added. */
+  const room = keys ? Math.max(0, keys - (height.full - height.now)) : 0;
+  return (
+    <View style={{ flex: 1, paddingBottom: room }} onLayout={(e) => { const now = e.nativeEvent.layout.height; setHeight((h) => ({ full: Math.max(h.full, now), now })); }}>
       {children}
     </View>
   );
