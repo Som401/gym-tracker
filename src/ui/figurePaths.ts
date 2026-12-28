@@ -2,7 +2,7 @@
  * The shape of a man, front and back, one drawing per muscle.
  * From react-native-body-highlighter 3.2.0, https://github.com/HichamELBSI/react-native-body-highlighter
  *
- * MIT License. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+ * MIT License, Copyright (c) 2022 ELABBASSI Hicham. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
  * files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge,
  * publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so,
  * subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial

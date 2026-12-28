@@ -33,7 +33,7 @@ export function TabBar({ index }: { index: number }) {
       <LinearGradient colors={['rgba(10,10,12,0)', 'rgba(10,10,12,0.92)']} locations={[0, 0.75]} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <RestPill />
       <View style={[st.bar, { width }]} accessibilityRole="tablist">
-        <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={50} tint="dark" style={[StyleSheet.absoluteFill, { borderRadius: 32, overflow: 'hidden' }]} />
         <Animated.View style={[st.thumb, { width: cell }, thumb]} />
         {TABS.map((t, i) => {
           const color = i === index ? C.yellow : C.soft;
