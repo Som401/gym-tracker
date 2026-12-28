@@ -1,9 +1,9 @@
 /* The rest timer. It keeps an end time, so it stays right when the phone is locked, and a notification marks the end. */
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
-import Storage from 'expo-sqlite/kv-store';
 import { useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
+import { readValue, saveValue } from './native';
 import { type Rest, resting, useStore } from './store.ts';
 
 const KEY = 'rest';
@@ -20,14 +20,14 @@ if (phone) {
 /* Picks up a rest that was running when the app closed. */
 export function restoreRest() {
   try {
-    const saved = JSON.parse(Storage.getItemSync(KEY) ?? 'null') as Rest;
+    const saved = JSON.parse(readValue(KEY) ?? 'null') as Rest;
     if (saved && saved.end > Date.now()) resting.set(saved);
   } catch { /* a broken value only loses the running timer */ }
 }
 
 function save(rest: Rest) {
   resting.set(rest);
-  Storage.setItemSync(KEY, JSON.stringify(rest));
+  saveValue(KEY, JSON.stringify(rest));
 }
 
 let latest = 0;

@@ -27,6 +27,17 @@ If signing says the bundle identifier is not available, change `bundleIdentifier
 
 With a free Apple Account the app stops opening after 7 days. Run `npm run iphone` again to renew it, with the same Apple Account and the same bundle identifier. **Do not delete the app from the phone first: deleting it also deletes the workouts.** A paid Apple Developer membership makes this once a year.
 
+## Try it in the browser
+
+No account and no phone needed:
+
+```bash
+npm install
+npm run web
+```
+
+Leave that window open, and open <http://localhost:8081/phone.html>, which shows the app at phone size. Workouts are saved in that browser. Vibration and notifications only work on a phone.
+
 ## Try it while working on the code
 
 With the free Expo Go app on the phone, signed in to the same Expo account as the computer, on the same Wi-Fi:

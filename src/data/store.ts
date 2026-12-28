@@ -1,10 +1,10 @@
 import * as Crypto from 'expo-crypto';
-import { openDatabaseAsync } from 'expo-sqlite';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { dayKey } from './dates.ts';
 import { setIdMaker } from './id.ts';
 import { migrate } from './migrate.ts';
+import { openFile } from './native';
 import type { Draft } from './routines.ts';
 import type { Db } from './types.ts';
 
@@ -14,7 +14,7 @@ let db: Db;
 
 /* Called once, before the first screen shows. */
 export async function openDb() {
-  const opened = await openDatabaseAsync('gym.db');
+  const opened = await openFile();
   migrate(opened);
   db = opened;
 }
