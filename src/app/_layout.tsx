@@ -43,6 +43,7 @@ export default function Layout() {
         <Stack.Screen name="sample" options={modal} />
         <Stack.Screen name="about" options={modal} />
         <Stack.Screen name="friend/[id]" options={modal} />
+        <Stack.Screen name="compete" options={modal} />
         <Stack.Screen name="sharing" options={modal} />
         <Stack.Screen name="invite" options={modal} />
       </Stack>

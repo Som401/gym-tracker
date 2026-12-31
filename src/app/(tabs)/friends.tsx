@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type Board, type Line, type Share, bestLift, byStrength, byWeek, liftName, lines, me, myEvents, news, nth, placeOf, rankAt, shareSettings, sharedList, weekHint } from '../../data/board.ts';
 import { RANKS, RANK_COLORS } from '../../data/body.ts';
+import { holders, standings } from '../../data/compete.ts';
 import { addDays, dayKey, fromKey, longDay, weekdayOf } from '../../data/dates.ts';
 import { cheer, connected, refresh, useFriends } from '../../data/friends.ts';
 import { many } from '../../data/logic.ts';
@@ -74,6 +75,7 @@ function OnBoard({ board, today }: { board: Board; today: string }) {
   return (
     <>
       {!connected && <Notice title="Example friends">They are made up, and nothing you do here is sent. Your own line is real.</Notice>}
+      <Competition all={all} alone={alone} />
       <View style={{ marginTop: 12 }}><Segmented solid options={[[1, 'This week'], [0, 'Strength']]} value={week ? 1 : 0} onChange={(v) => setWeek(v === 1)} /></View>
 
       {week ? (
@@ -121,6 +123,19 @@ function OnBoard({ board, today }: { board: Board; today: string }) {
         <View style={{ flex: 1 }}><T weight="600">What you share</T><T size={15} color="#B4B4BC">{sharedList(share)}</T></View><Icon d={I.chevron} color="#8E8E96" />
       </Tap>
     </>
+  );
+}
+
+/* The way into the competition, with my place in all five lifts together. */
+function Competition({ all, alone }: { all: Line[]; alone: boolean }) {
+  const place = standings(all, 'total', 'kilos').find((e) => e.who.mine)!.place;
+  const first = holders(all, 'kilos').filter((h) => h.who.some((w) => w.mine)).length;
+  const sub = alone ? 'Squat, deadlift, bench, shoulder press and row' : place === null ? 'Do one of the big five lifts to join in' : `You’re ${nth(place - 1)}${first ? `, and first in ${many(first, 'lift')}` : ' in the big five'}`;
+  return (
+    <Tap style={{ ...s.card, ...st.go, minHeight: 76, gap: 14 }} scale={0.99} onPress={() => router.push('/compete')}>
+      <View style={st.cup}><Icon d={I.cup} size={24} color={C.black} width={1.4} /></View>
+      <View style={{ flex: 1 }}><T size={19} weight="700">Competition</T><T size={15} color="#B4B4BC">{sub}</T></View><Icon d={I.chevron} color="#8E8E96" />
+    </Tap>
   );
 }
 
@@ -177,5 +192,6 @@ const st = StyleSheet.create({
   news: { minHeight: 76, paddingVertical: 10, paddingLeft: 16, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 11 },
   rule: { borderTopWidth: 1, borderTopColor: C.line },
   cheer: { minHeight: 44, paddingHorizontal: 15, borderRadius: 22, justifyContent: 'center' },
+  cup: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center' },
   go: { marginTop: 12, minHeight: 66, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center' },
 });

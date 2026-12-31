@@ -67,6 +67,7 @@ export function Icon({ d, size = 16, color = C.white, width = 2.25, box = 14 }: 
 export const I = {
   close: 'M2 2l10 10M12 2L2 12', plus: 'M2 7h10M7 2v10', minus: 'M2 7h10', chevron: 'M5 2l5 5-5 5', check: 'M2.5 7.5l3 3L11.5 4',
   up: 'M7 12.5V2M2.5 6.5L7 2l4.5 4.5', same: 'M2.5 5h9M2.5 9h9', down: 'M7 1.5V12M2.5 7.5L7 12l4.5-4.5', dash: 'M3 7h8',
+  cup: 'M4 1.5h6v4a3 3 0 0 1-6 0zM4 2.5H1.800c0 2.200.8 3.300 2.400 3.500M10 2.500h2.200c0 2.200-.8 3.300-2.400 3.500M7 8.500v2.500M4.500 12.500h5M5.500 11h3',
   share: 'M7 9V1.5M4 4.5l3-3 3 3M2.5 7v5.5h9V7',
   pencil: 'M2 12l.7-2.8 6.6-6.6a1.3 1.3 0 0 1 1.9 0l.2.2a1.3 1.3 0 0 1 0 1.900L4.800 11.300z',
 };

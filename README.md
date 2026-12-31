@@ -62,6 +62,7 @@ npx expo start
 | `src/data/stats.ts` | Progress, streak and monthly recap, worked out from the workouts |
 | `src/data/body.ts` | The person's details and the strength ranks |
 | `src/data/board.ts` | The friends board: what may be shared, who is ahead, comparing two people |
+| `src/data/compete.ts` | The competition in squat, deadlift, bench, shoulder press and row, by kilos or pound for pound |
 | `src/data/friends.ts` | The one place where a server gets connected. `friendsExample.ts` stands in for it |
 | `src/data/export.ts` | Spreadsheet, backup and bringing a backup back |
 | `src/data/routineFile.ts` | Sending one routine as a file, and adding one from a file |
