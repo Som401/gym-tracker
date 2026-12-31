@@ -76,8 +76,8 @@ export default function Sharing() {
               </Tap>
             ))}
           </View>
-          <T size={19} weight="700" accessibilityRole="header" style={{ marginTop: 24, marginBottom: 8 }}>Always stays on this phone</T>
-          {['Bodyweight, age and height', 'Every set, note and routine', 'Your calendar and history'].map((x) => <T key={x} color={C.soft} line={1.5}>{x}</T>)}
+          <T size={19} weight="700" accessibilityRole="header" style={{ marginTop: 24, marginBottom: 8 }}>Never on the board</T>
+          {['Bodyweight, age and height', 'Every set, note and routine. You can send a routine yourself, as a file', 'Your calendar and history'].map((x) => <T key={x} color={C.soft} line={1.5}>{x}</T>)}
           {board && (
             <View style={{ alignItems: 'flex-start', marginTop: 26 }}>
               <T size={15} color={C.mute} line={1.4}>{connected ? 'Leaving deletes everything you shared. Your workouts stay on this phone.' : 'Leaving clears the example friends. Your workouts stay on this phone.'}</T>

@@ -37,6 +37,7 @@ export default function Layout() {
         <Stack.Screen name="routine/[id]" options={modal} />
         <Stack.Screen name="build" options={modal} />
         <Stack.Screen name="add" options={modal} />
+        <Stack.Screen name="import" options={modal} />
         <Stack.Screen name="recap/[month]" options={modal} />
         <Stack.Screen name="export" options={modal} />
         <Stack.Screen name="sample" options={modal} />
