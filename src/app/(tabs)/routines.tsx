@@ -6,7 +6,7 @@ import { many } from '../../data/logic.ts';
 import { activeRoutine, listRoutines } from '../../data/routines.ts';
 import { building, useQuery, useToday } from '../../data/store.ts';
 import type { Routine } from '../../data/types.ts';
-import { Big, H2, I, Icon, Plate, T, Tap, s } from '../../ui/kit';
+import { Big, H2, I, Icon, Link, Plate, T, Tap, s } from '../../ui/kit';
 import { daysText } from '../../ui/text';
 import { C } from '../../ui/theme';
 
@@ -50,6 +50,7 @@ export default function Routines() {
       {own.length > 0 && <View style={{ marginBottom: 12 }}><List routines={own} /></View>}
       <Big label="Build a routine" onPress={create} />
       <T size={15} color={C.mute} style={{ marginTop: 10, marginHorizontal: 4 }}>Pick your days and choose from 657 exercises, or add your own.</T>
+      <View style={{ alignItems: 'center', marginTop: 8 }}><Link label="Import a routine" onPress={() => router.push('/import')} /></View>
     </ScrollView>
   );
 }

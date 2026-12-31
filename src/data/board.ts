@@ -35,7 +35,7 @@ export type Friend = Member & { id: string };
 export type FriendEvent = BoardEvent & { friend: string; cheers: number; cheered: boolean };
 export type Board = { friends: Friend[]; events: FriendEvent[]; /* only the person who started a board can remove others */ canRemove: boolean };
 
-const down = (n: number) => Math.floor(n * 10 + 1e-6) / 10;
+export const down = (n: number) => Math.floor(n * 10 + 1e-6) / 10;
 
 /* My own line on the board, with everything in it. Only this phone sees it like this. */
 export function me(db: Db, today: string): Member {
